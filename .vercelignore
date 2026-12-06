@@ -1,0 +1,11 @@
+# Exclude heavy non-runtime workspace folders from Vercel deployment uploads
+promo-hyperframes/
+.booth-data/
+.next/
+node_modules/
+docs/
+PRD.md
+DESIGN.md
+*.mp4
+*.wav
+*.log

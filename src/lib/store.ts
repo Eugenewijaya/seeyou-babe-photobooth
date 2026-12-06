@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { del, get, list, put } from "@vercel/blob";
 import type { StripPaperTheme } from "@/config/brand";
 import { calculateHaversineKm, findCityByName, roundCoordinateForPrivacy } from "@/lib/geo";
 import {
@@ -91,27 +92,101 @@ export function getCompletedStorageTtlMs(): number {
   return (Number.isFinite(days) && days > 0 ? days : 7) * 24 * 60 * 60 * 1000;
 }
 
+/**
+ * Uses durable Vercel Private Blob storage automatically in production/preview when
+ * BLOB_READ_WRITE_TOKEN is configured (unless BOOTH_DATA_DIR explicitly overrides for tests).
+ */
+export function isBlobStorageEnabled(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN && !process.env.BOOTH_DATA_DIR);
+}
+
 function getDataRoot(): string {
   if (process.env.BOOTH_DATA_DIR) {
     return path.resolve(process.env.BOOTH_DATA_DIR);
   }
-  // Serverless environments (Vercel) have read-only project root; use writable /tmp fallback
   if (process.env.VERCEL) {
     return path.join(os.tmpdir(), "seeyou-babe-booth-data");
   }
   return path.resolve(process.cwd(), ".booth-data");
 }
 
-function getBoothDir(sessionId: string): string {
+function validateSessionId(sessionId: string): void {
   if (!/^[A-Za-z0-9]{12,24}$/.test(sessionId)) {
     throw new Error("Invalid session ID");
   }
+}
+
+function getBoothDir(sessionId: string): string {
+  validateSessionId(sessionId);
   const root = getDataRoot();
   const dir = path.resolve(root, sessionId);
   if (!dir.startsWith(root + path.sep)) {
     throw new Error("Path traversal blocked");
   }
   return dir;
+}
+
+function getBlobKey(sessionId: string, filename: string): string {
+  validateSessionId(sessionId);
+  return `booths/${sessionId}/${filename}`;
+}
+
+async function streamToBuffer(stream: ReadableStream<Uint8Array>): Promise<Buffer> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value) chunks.push(value);
+  }
+  return Buffer.concat(chunks);
+}
+
+async function writeBoothFile(
+  sessionId: string,
+  filename: string,
+  body: Buffer | string,
+  contentType: string,
+): Promise<void> {
+  if (isBlobStorageEnabled()) {
+    await put(getBlobKey(sessionId, filename), body, {
+      access: "private",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType,
+    });
+    return;
+  }
+  const dir = getBoothDir(sessionId);
+  await fs.mkdir(dir, { recursive: true });
+  if (filename === "meta.json") {
+    const tmpPath = path.join(/*turbopackIgnore: true*/ dir, "meta.json.tmp");
+    await fs.writeFile(tmpPath, body, "utf-8");
+    await fs.rename(tmpPath, path.join(/*turbopackIgnore: true*/ dir, "meta.json"));
+  } else {
+    await fs.writeFile(path.join(/*turbopackIgnore: true*/ dir, filename), body);
+  }
+}
+
+async function readBoothFileBuffer(sessionId: string, filename: string): Promise<Buffer | null> {
+  if (isBlobStorageEnabled()) {
+    try {
+      const result = await get(getBlobKey(sessionId, filename), {
+        access: "private",
+        useCache: false,
+      });
+      if (!result || result.statusCode !== 200 || !result.stream) return null;
+      return await streamToBuffer(result.stream);
+    } catch {
+      return null;
+    }
+  }
+  try {
+    const dir = getBoothDir(sessionId);
+    return await fs.readFile(/*turbopackIgnore: true*/ path.join(/*turbopackIgnore: true*/ dir, filename));
+  } catch {
+    return null;
+  }
 }
 
 function resolveCoords(
@@ -150,22 +225,20 @@ export async function createBoothSession(params: {
   // Stage 1 TTL: Invite link active for 24 hours (1 day)
   const expires = new Date(now.getTime() + getInviteTtlMs());
 
-  const dir = getBoothDir(id);
-  await fs.mkdir(dir, { recursive: true });
-
   const partnerAFrames: StoredFrameMeta[] = [];
-  for (let i = 0; i < 4; i++) {
-    const slot = `a${i}` as "a0" | "a1" | "a2" | "a3";
-    const frame = params.frames[i];
-    await fs.writeFile(path.join(dir, `${slot}.bin`), frame.buffer);
-    partnerAFrames.push({
-      index: i as 0 | 1 | 2 | 3,
-      slot,
-      mime: frame.mime,
-      avgLuminance: Math.round(frame.avgLuminance),
-      capturedAt: now.toISOString(),
-    });
-  }
+  await Promise.all(
+    params.frames.map(async (frame, i) => {
+      const slot = `a${i}` as "a0" | "a1" | "a2" | "a3";
+      await writeBoothFile(id, `${slot}.bin`, frame.buffer, frame.mime);
+      partnerAFrames[i] = {
+        index: i as 0 | 1 | 2 | 3,
+        slot,
+        mime: frame.mime,
+        avgLuminance: Math.round(frame.avgLuminance),
+        capturedAt: now.toISOString(),
+      };
+    }),
+  );
 
   const coordsA = resolveCoords(params.cityA, params.latA, params.lngA);
 
@@ -183,7 +256,7 @@ export async function createBoothSession(params: {
     expiresAt: expires.toISOString(),
   };
 
-  await fs.writeFile(path.join(dir, "meta.json"), JSON.stringify(record, null, 2), "utf-8");
+  await writeBoothFile(id, "meta.json", JSON.stringify(record, null, 2), "application/json");
 
   void sweepExpiredBooths().catch(() => undefined);
 
@@ -192,9 +265,9 @@ export async function createBoothSession(params: {
 
 export async function getBoothRecord(sessionId: string): Promise<BoothRecord | null> {
   try {
-    const dir = getBoothDir(sessionId);
-    const raw = await fs.readFile(path.join(dir, "meta.json"), "utf-8");
-    const record = JSON.parse(raw) as BoothRecord;
+    const buf = await readBoothFileBuffer(sessionId, "meta.json");
+    if (!buf) return null;
+    const record = JSON.parse(buf.toString("utf-8")) as BoothRecord;
 
     if (new Date(record.expiresAt).getTime() <= Date.now()) {
       const reason: ExpiryReason =
@@ -218,22 +291,22 @@ export async function updatePartnerAFrames(
   const existing = await getBoothRecord(sessionId);
   if (!existing || existing.status !== "WAITING_PARTNER") return null;
 
-  const dir = getBoothDir(sessionId);
   const now = new Date();
   const updatedFrames: StoredFrameMeta[] = [];
 
-  for (let i = 0; i < 4; i++) {
-    const slot = `a${i}` as "a0" | "a1" | "a2" | "a3";
-    const frame = frames[i];
-    await fs.writeFile(path.join(dir, `${slot}.bin`), frame.buffer);
-    updatedFrames.push({
-      index: i as 0 | 1 | 2 | 3,
-      slot,
-      mime: frame.mime,
-      avgLuminance: Math.round(frame.avgLuminance),
-      capturedAt: now.toISOString(),
-    });
-  }
+  await Promise.all(
+    frames.map(async (frame, i) => {
+      const slot = `a${i}` as "a0" | "a1" | "a2" | "a3";
+      await writeBoothFile(sessionId, `${slot}.bin`, frame.buffer, frame.mime);
+      updatedFrames[i] = {
+        index: i as 0 | 1 | 2 | 3,
+        slot,
+        mime: frame.mime,
+        avgLuminance: Math.round(frame.avgLuminance),
+        capturedAt: now.toISOString(),
+      };
+    }),
+  );
 
   const nextCityA = cityA ?? existing.cityA;
   const coordsA = resolveCoords(nextCityA, latA ?? existing.latA, lngA ?? existing.lngA);
@@ -247,7 +320,7 @@ export async function updatePartnerAFrames(
     // Reset 24h invite window on fresh retake
     expiresAt: new Date(now.getTime() + getInviteTtlMs()).toISOString(),
   };
-  await fs.writeFile(path.join(dir, "meta.json"), JSON.stringify(updated, null, 2), "utf-8");
+  await writeBoothFile(sessionId, "meta.json", JSON.stringify(updated, null, 2), "application/json");
   return updated;
 }
 
@@ -286,22 +359,22 @@ export async function completeBoothWithPartnerB(params: {
       return { ok: false, code: 409, error: "This photobooth strip is already completed" };
     }
 
-    const dir = getBoothDir(params.sessionId);
     const now = new Date();
     const partnerBFrames: StoredFrameMeta[] = [];
 
-    for (let i = 0; i < 4; i++) {
-      const slot = `b${i}` as "b0" | "b1" | "b2" | "b3";
-      const frame = params.frames[i];
-      await fs.writeFile(path.join(dir, `${slot}.bin`), frame.buffer);
-      partnerBFrames.push({
-        index: i as 0 | 1 | 2 | 3,
-        slot,
-        mime: frame.mime,
-        avgLuminance: Math.round(frame.avgLuminance),
-        capturedAt: now.toISOString(),
-      });
-    }
+    await Promise.all(
+      params.frames.map(async (frame, i) => {
+        const slot = `b${i}` as "b0" | "b1" | "b2" | "b3";
+        await writeBoothFile(params.sessionId, `${slot}.bin`, frame.buffer, frame.mime);
+        partnerBFrames[i] = {
+          index: i as 0 | 1 | 2 | 3,
+          slot,
+          mime: frame.mime,
+          avgLuminance: Math.round(frame.avgLuminance),
+          capturedAt: now.toISOString(),
+        };
+      }),
+    );
 
     const coordsB = resolveCoords(params.cityB, params.latB, params.lngB);
     let distanceKm: number | undefined;
@@ -332,9 +405,12 @@ export async function completeBoothWithPartnerB(params: {
       expiresAt: completedStorageExpires.toISOString(),
     };
 
-    const tmpPath = path.join(dir, "meta.json.tmp");
-    await fs.writeFile(tmpPath, JSON.stringify(updated, null, 2), "utf-8");
-    await fs.rename(tmpPath, path.join(dir, "meta.json"));
+    await writeBoothFile(
+      params.sessionId,
+      "meta.json",
+      JSON.stringify(updated, null, 2),
+      "application/json",
+    );
 
     return { ok: true, record: updated };
   } finally {
@@ -353,17 +429,21 @@ export async function readBoothFrameBinary(
   const meta = allFrames.find((f) => f.slot === slot);
   if (!meta) return null;
 
-  try {
-    const dir = getBoothDir(sessionId);
-    const buffer = await fs.readFile(path.join(dir, `${slot}.bin`));
-    return { buffer, mime: meta.mime };
-  } catch {
-    return null;
-  }
+  const buffer = await readBoothFileBuffer(sessionId, `${slot}.bin`);
+  if (!buffer) return null;
+  return { buffer, mime: meta.mime };
 }
 
 export async function deleteBoothSession(sessionId: string): Promise<boolean> {
   try {
+    validateSessionId(sessionId);
+    if (isBlobStorageEnabled()) {
+      const { blobs } = await list({ prefix: `booths/${sessionId}/` });
+      if (blobs.length > 0) {
+        await del(blobs.map((b) => b.url));
+      }
+      return true;
+    }
     const dir = getBoothDir(sessionId);
     await fs.rm(dir, { recursive: true, force: true });
     return true;
@@ -413,8 +493,34 @@ export function toPublicBoothView(record: BoothRecord): PublicBoothView {
 }
 
 export async function sweepExpiredBooths(): Promise<number> {
-  const root = getDataRoot();
   let removed = 0;
+
+  if (isBlobStorageEnabled()) {
+    try {
+      const { blobs } = await list({ prefix: "booths/", limit: 200 });
+      const metaBlobs = blobs.filter((b) => b.pathname.endsWith("/meta.json"));
+      const nowMs = Date.now();
+      for (const metaBlob of metaBlobs) {
+        const parts = metaBlob.pathname.split("/");
+        const sessionId = parts[1];
+        if (!sessionId) continue;
+        // Quick heuristic before reading: skip very fresh sessions (< 23h old)
+        if (nowMs - metaBlob.uploadedAt.getTime() < 23 * 60 * 60 * 1000) continue;
+        const buf = await readBoothFileBuffer(sessionId, "meta.json");
+        if (!buf) continue;
+        const meta = JSON.parse(buf.toString("utf-8")) as BoothRecord;
+        if (new Date(meta.expiresAt).getTime() <= nowMs) {
+          await deleteBoothSession(sessionId);
+          removed++;
+        }
+      }
+    } catch {
+      // Ignore sweep failure on transient storage error
+    }
+    return removed;
+  }
+
+  const root = getDataRoot();
   try {
     const entries = await fs.readdir(/*turbopackIgnore: true*/ root, { withFileTypes: true });
     for (const entry of entries) {

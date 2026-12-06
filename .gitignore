@@ -31,3 +31,6 @@ promo-hyperframes/**/snapshots*/
 promo-hyperframes/**/*.mp4
 promo-hyperframes/**/assets/*.wav
 
+.vercel
+.env*
+!.env.example
