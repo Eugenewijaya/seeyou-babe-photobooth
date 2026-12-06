@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import type { RealMusicTrack } from "@/app/api/music/search/route";
 import { CameraFilterBar } from "@/components/CameraFilterBar";
+import { MotionShowcaseSection } from "@/components/MotionShowcaseSection";
 import { RealMapCanvas } from "@/components/RealMapCanvas";
 import {
   BRAND,
@@ -16,6 +15,8 @@ import {
 import { type CameraFilterId, DEFAULT_FILTER_ID, getCameraFilterById } from "@/config/filters";
 import type { CityLiveContext } from "@/lib/flight-map-renderer";
 import type { TravelVehicle } from "@/lib/geo";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 
 interface CuratedRoute {
   id: string;
@@ -140,6 +141,9 @@ export function LandingPage() {
           </Link>
 
           <nav className="topbar-links" aria-label="Navigasi utama">
+            <a href="#motion-result" className="topbar-link">
+              Motion
+            </a>
             <a href="#peta" className="topbar-link">
               Peta
             </a>
@@ -165,8 +169,20 @@ export function LandingPage() {
         <div className="hero-copy-col">
           <p className="hero-handwritten-kicker">
             Different cities, brighter days
-            <svg className="hand-sparks" width="22" height="16" viewBox="0 0 22 16" fill="none" aria-hidden="true">
-              <path d="M4 13L9 3M12 14L19 7" stroke="#E85D26" strokeWidth="2.2" strokeLinecap="round" />
+            <svg
+              className="hand-sparks"
+              width="22"
+              height="16"
+              viewBox="0 0 22 16"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 13L9 3M12 14L19 7"
+                stroke="#E85D26"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
             </svg>
           </p>
 
@@ -174,7 +190,12 @@ export function LandingPage() {
             Ubah jarak jadi
             <span className="journal-hero-script">
               cerita bersama.
-              <svg className="terracotta-underline" viewBox="0 0 280 14" fill="none" aria-hidden="true">
+              <svg
+                className="terracotta-underline"
+                viewBox="0 0 280 14"
+                fill="none"
+                aria-hidden="true"
+              >
                 <path
                   d="M3 10.5C72 3.5 198 2.5 277 9"
                   stroke="#E85D26"
@@ -194,8 +215,8 @@ export function LandingPage() {
                 →
               </span>
             </Link>
-            <a href="#peta" className="journal-ghost-btn">
-              Lihat contoh peta
+            <a href="#motion-result" className="journal-ghost-btn">
+              Lihat hasil motion
             </a>
           </div>
 
@@ -212,12 +233,12 @@ export function LandingPage() {
                 <span className="pine-live-pill">Live</span>
               </div>
               <p className="pine-date-label">{formatWarmTodayDate()}</p>
-              <div className="pine-clock-time">
-                {routeContexts.a?.localTime ?? "19:41"}
-              </div>
+              <div className="pine-clock-time">{routeContexts.a?.localTime ?? "19:41"}</div>
               <p className="pine-clock-sub">
                 Jakarta {routeContexts.a ? `${routeContexts.a.tempC}°` : "28°"} · Tokyo{" "}
-                {routeContexts.b ? `${routeContexts.b.localTime} (${routeContexts.b.tempC}°)` : "21:41 (14°)"}
+                {routeContexts.b
+                  ? `${routeContexts.b.localTime} (${routeContexts.b.tempC}°)`
+                  : "21:41 (14°)"}
               </p>
 
               {/* Warm Cream Notification Stack (Ref 1 Screen 2) */}
@@ -306,6 +327,9 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* SECTION 1.5: AUTOPLAY MOTION GRAPHIC RESULT SHOWCASE */}
+      <MotionShowcaseSection />
+
       {/* SECTION 2: "See your journey on a map" (Ref 2 Screen 2 — Real Esri World Topo Map) */}
       <section id="peta" className="landing-section">
         <div className="section-heading-row">
@@ -348,12 +372,16 @@ export function LandingPage() {
             <div className="showcase-map-caption">
               <span>
                 {route.cityA}
-                {routeContexts.a ? ` · ${routeContexts.a.localTime}, ${routeContexts.a.tempC}°C` : ""}
+                {routeContexts.a
+                  ? ` · ${routeContexts.a.localTime}, ${routeContexts.a.tempC}°C`
+                  : ""}
               </span>
               <span className="caption-divider">—</span>
               <span>
                 {route.cityB}
-                {routeContexts.b ? ` · ${routeContexts.b.localTime}, ${routeContexts.b.tempC}°C` : ""}
+                {routeContexts.b
+                  ? ` · ${routeContexts.b.localTime}, ${routeContexts.b.tempC}°C`
+                  : ""}
               </span>
             </div>
           </div>
@@ -371,7 +399,8 @@ export function LandingPage() {
                   {route.cityA} ke {route.cityB}
                 </h3>
                 <p className="recap-folder-note">
-                  Peta geografis sungguhan, cuaca aktual kedua kota, dan animasi perjalanan yang siap diekspor ke IG Story 9:16 atau Feed 3:4.
+                  Peta geografis sungguhan, cuaca aktual kedua kota, dan animasi perjalanan yang
+                  siap diekspor ke IG Story 9:16 atau Feed 3:4.
                 </p>
 
                 <div className="recap-stats-row">
@@ -465,7 +494,11 @@ export function LandingPage() {
                 <span className="filter-bar-title">Bingkai Jurnal</span>
                 <span className="filter-bar-active-name">{themeSpec.label}</span>
               </div>
-              <div className="filter-chip-scroller" role="radiogroup" aria-label="Pilih bingkai strip">
+              <div
+                className="filter-chip-scroller"
+                role="radiogroup"
+                aria-label="Pilih bingkai strip"
+              >
                 {VISIBLE_STRIP_THEMES.map((st) => (
                   <button
                     key={st.id}
@@ -533,7 +566,8 @@ export function LandingPage() {
           <p className="pine-cta-script">Different cities, same moment.</p>
           <h2 className="final-cta-serif">Siap membuat cerita kalian hari ini?</h2>
           <p className="final-cta-sub">
-            Tidak perlu login atau instal aplikasi. Buka studio, atur kota dan lagu, lalu kirim tautannya ke pasanganmu.
+            Tidak perlu login atau instal aplikasi. Buka studio, atur kota dan lagu, lalu kirim
+            tautannya ke pasanganmu.
           </p>
           <Link href="/booth" className="journal-cta-btn is-light">
             <span>Buka Studio Photobooth</span>

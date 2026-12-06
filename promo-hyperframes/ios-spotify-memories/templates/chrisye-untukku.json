@@ -1,0 +1,144 @@
+{
+  "id": "chrisye-untukku",
+  "name": "Untukku (Duet LDR Edition)",
+  "title": "Untukku",
+  "artist": "Chrisye",
+  "coverArt": "../../public/samples/pose-1-full.jpg",
+  "durationSec": 21.86,
+  "bpm": 117.5,
+  "audioSlice": "00:00.0 - 00:21.86",
+  "palette": {
+    "lyrics1Bg": "#0C36A3",
+    "lyrics1Ring": "#041A54",
+    "grid1Bg": "#F4BE19",
+    "lyrics2Bg": "#C81034",
+    "lyrics2Ring": "#5C0612",
+    "grid2Bg": "#3B78F5"
+  },
+  "photos": {
+    "grid2x2": [
+      "../../public/samples/pose-1-full.jpg",
+      "../../public/samples/pose-2-full.jpg",
+      "../../public/samples/pose-3-full.jpg",
+      "../../public/samples/pose-4-full.jpg"
+    ],
+    "masonry1": [
+      "../../public/samples/pose-2-left.jpg",
+      "../../public/promo-poses/boy-pose-2.jpg",
+      "../../public/samples/pose-4-left.jpg",
+      "../../public/promo-poses/boy-pose-1.jpg",
+      "../../public/samples/pose-1-full.jpg",
+      "../../public/samples/pose-3-full.jpg",
+      "../../public/samples/pose-2-full.jpg",
+      "../../public/samples/pose-4-full.jpg",
+      "../../public/samples/pose-2-right.jpg",
+      "../../public/promo-poses/girl-pose-2.jpg",
+      "../../public/samples/pose-4-right.jpg",
+      "../../public/promo-poses/girl-pose-3.jpg"
+    ],
+    "masonry2": [
+      "../../public/samples/pose-1-left.jpg",
+      "../../public/promo-poses/boy-pose-3.jpg",
+      "../../public/samples/pose-3-left.jpg",
+      "../../public/promo-poses/boy-pose-2.jpg",
+      "../../public/samples/pose-4-full.jpg",
+      "../../public/samples/pose-2-full.jpg",
+      "../../public/samples/pose-3-full.jpg",
+      "../../public/samples/pose-1-full.jpg",
+      "../../public/samples/pose-1-right.jpg",
+      "../../public/promo-poses/girl-pose-1.jpg",
+      "../../public/samples/pose-3-right.jpg",
+      "../../public/promo-poses/girl-pose-2.jpg"
+    ]
+  },
+  "chatIntro": {
+    "header": "Today",
+    "events": [
+      { "side": "right", "text": "sayang minta foto kita dong", "at": 0.1, "delivered": true },
+      { "side": "left", "typingAt": 0.45, "text": "okeee bentar", "at": 0.95 },
+      { "side": "left", "typingAt": 1.25, "text": "buat apa emangnya?", "at": 1.75 },
+      { "side": "right", "typingAt": 2.05, "text": "udah kirim ajaaa", "at": 2.45, "delivered": true },
+      { "side": "left", "typingAt": 2.65, "type": "photos", "at": 2.95 },
+      { "side": "right", "typingAt": 3.4, "text": "Makasih sayangkuu", "at": 3.75, "delivered": true }
+    ]
+  },
+  "spotify1": {
+    "wipeAt": 4.25,
+    "lyricsAt": 4.95,
+    "endAt": 8.65,
+    "prevLine": "Saat lautan kau sebrangi",
+    "activeLines": [
+      "Walau ke ujung dunia,",
+      "pasti akan kunanti"
+    ],
+    "nextLines": [
+      "Meski ke tujuh samudra",
+      "Pasti ku 'kan menunggu"
+    ]
+  },
+  "photos1": {
+    "iconAt": 8.2,
+    "flashAt": 8.65,
+    "gridAt": 8.88,
+    "pipEnterAt": 8.96,
+    "pipDockAt": 9.48,
+    "pipExitAt": 10.15,
+    "endAt": 11.7,
+    "emoji": "🔥",
+    "monoCol1": true
+  },
+  "bridge1": {
+    "panAt": 11.55,
+    "rightMsg": "meski ke tujuh samudra",
+    "rightAt": 11.88,
+    "leftTypingAt": 12.18,
+    "leftMsg": "pasti ku 'kan menunggu",
+    "leftAt": 12.58
+  },
+  "spotify2": {
+    "wipeAt": 12.95,
+    "lyricsAt": 13.62,
+    "endAt": 16.25,
+    "prevLine": "Meski ke tujuh samudra",
+    "activeLines": [
+      "Pasti ku 'kan menunggu,",
+      "karena ku yakin"
+    ],
+    "nextLines": [
+      "Kau hanya untukku",
+      "Selamanya hanya untukku"
+    ]
+  },
+  "photos2": {
+    "iconAt": 15.78,
+    "flashAt": 16.2,
+    "gridAt": 16.4,
+    "pipEnterAt": 16.48,
+    "pipDockAt": 17.0,
+    "pipExitAt": 17.65,
+    "endAt": 18.65,
+    "emoji": "✨",
+    "monoCol1": false
+  },
+  "bridge2": {
+    "panAt": 18.5,
+    "rightMsg": "karena ku yakin",
+    "rightAt": 18.78,
+    "leftTypingAt": 19.05,
+    "leftMsg": "kau hanya untukku",
+    "leftAt": 19.35,
+    "flashAt": 19.72
+  },
+  "credits": {
+    "startAt": 19.9,
+    "fadeOutAt": 21.15,
+    "endAt": 21.86,
+    "rows": [
+      { "label": "produced by", "value": "seeyou babe photobooth" },
+      { "label": "music", "value": "Untukku — Duet Edition" },
+      { "label": "artist", "value": "Chrisye (Cipt. Yovie Widianto)" },
+      { "label": "footage", "value": "4-Pose Couple Photobooth Strip" },
+      { "label": "©", "value": "2026 seeyou babe · @epidoey" }
+    ]
+  }
+}

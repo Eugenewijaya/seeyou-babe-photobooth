@@ -1,0 +1,144 @@
+{
+  "id": "lany-prettiest",
+  "name": "Prettiest Thing I've Ever Seen (Reff)",
+  "title": "Prettiest Thing I've Ever Seen",
+  "artist": "LANY",
+  "coverArt": "./assets/lany-cover.jpg",
+  "durationSec": 36.0,
+  "bpm": 136,
+  "audioSlice": "00:48.5 - 01:24.5",
+  "palette": {
+    "lyrics1Bg": "#0C36A3",
+    "lyrics1Ring": "#041A54",
+    "grid1Bg": "#F4BE19",
+    "lyrics2Bg": "#C81034",
+    "lyrics2Ring": "#5C0612",
+    "grid2Bg": "#3B78F5"
+  },
+  "photos": {
+    "grid2x2": [
+      "../../public/samples/pose-1-full.jpg",
+      "../../public/samples/pose-2-full.jpg",
+      "../../public/samples/pose-3-full.jpg",
+      "../../public/samples/pose-4-full.jpg"
+    ],
+    "masonry1": [
+      "../../public/samples/pose-1-left.jpg",
+      "../../public/promo-poses/boy-pose-1.jpg",
+      "../../public/samples/pose-3-left.jpg",
+      "../../public/promo-poses/boy-pose-3.jpg",
+      "../../public/samples/pose-2-full.jpg",
+      "../../public/samples/pose-1-full.jpg",
+      "../../public/samples/pose-4-full.jpg",
+      "../../public/samples/pose-3-full.jpg",
+      "../../public/samples/pose-1-right.jpg",
+      "../../public/promo-poses/girl-pose-1.jpg",
+      "../../public/samples/pose-2-right.jpg",
+      "../../public/promo-poses/girl-pose-2.jpg"
+    ],
+    "masonry2": [
+      "../../public/samples/pose-4-left.jpg",
+      "../../public/promo-poses/boy-pose-2.jpg",
+      "../../public/samples/pose-2-left.jpg",
+      "../../public/promo-poses/boy-pose-1.jpg",
+      "../../public/samples/pose-3-full.jpg",
+      "../../public/samples/pose-4-full.jpg",
+      "../../public/samples/pose-1-full.jpg",
+      "../../public/samples/pose-2-full.jpg",
+      "../../public/samples/pose-4-right.jpg",
+      "../../public/promo-poses/girl-pose-3.jpg",
+      "../../public/samples/pose-3-right.jpg",
+      "../../public/promo-poses/girl-pose-1.jpg"
+    ]
+  },
+  "chatIntro": {
+    "header": "Today",
+    "events": [
+      { "side": "right", "text": "babe minta foto bareng dong", "at": 0.15, "delivered": true },
+      { "side": "left", "typingAt": 0.65, "text": "okeee bentar", "at": 1.35 },
+      { "side": "left", "typingAt": 1.95, "text": "buat apa emangnya?", "at": 2.75 },
+      { "side": "right", "typingAt": 3.55, "text": "udah kirim ajaaa", "at": 4.45, "delivered": true },
+      { "side": "left", "typingAt": 4.95, "type": "photos", "at": 5.55 },
+      { "side": "right", "typingAt": 6.35, "text": "Okee, thank you babee", "at": 7.05, "delivered": true }
+    ]
+  },
+  "spotify1": {
+    "wipeAt": 7.75,
+    "lyricsAt": 8.65,
+    "endAt": 13.05,
+    "prevLine": "Does any of that even matter?",
+    "activeLines": [
+      "'Cause the smile that you give from the side of your eye,",
+      "the glow of your skin on a late summer night"
+    ],
+    "nextLines": [
+      "You're the prettiest thing I've ever seen",
+      "Prettiest thing I've ever seen"
+    ]
+  },
+  "photos1": {
+    "iconAt": 12.55,
+    "flashAt": 13.05,
+    "gridAt": 13.28,
+    "pipEnterAt": 13.38,
+    "pipDockAt": 14.05,
+    "pipExitAt": 14.85,
+    "endAt": 18.0,
+    "emoji": "🔥",
+    "monoCol1": true
+  },
+  "bridge1": {
+    "panAt": 17.85,
+    "rightMsg": "the way that you come",
+    "rightAt": 18.35,
+    "leftTypingAt": 18.85,
+    "leftMsg": "the way that you go",
+    "leftAt": 19.65
+  },
+  "spotify2": {
+    "wipeAt": 20.55,
+    "lyricsAt": 21.45,
+    "endAt": 25.35,
+    "prevLine": "The way that you come, the way that you go",
+    "activeLines": [
+      "The way you're the only one who doesn't know,",
+      "you're the prettiest thing I've ever seen"
+    ],
+    "nextLines": [
+      "Prettiest thing I've ever seen",
+      "Oh-oh, you are, you are"
+    ]
+  },
+  "photos2": {
+    "iconAt": 24.85,
+    "flashAt": 25.35,
+    "gridAt": 25.58,
+    "pipEnterAt": 25.68,
+    "pipDockAt": 26.35,
+    "pipExitAt": 27.15,
+    "endAt": 29.5,
+    "emoji": "✨",
+    "monoCol1": false
+  },
+  "bridge2": {
+    "panAt": 29.35,
+    "rightMsg": "you're the prettiest thing",
+    "rightAt": 29.85,
+    "leftTypingAt": 30.25,
+    "leftMsg": "i've ever seen",
+    "leftAt": 30.95,
+    "flashAt": 31.85
+  },
+  "credits": {
+    "startAt": 32.05,
+    "fadeOutAt": 34.7,
+    "endAt": 36.0,
+    "rows": [
+      { "label": "produced by", "value": "seeyou babe photobooth" },
+      { "label": "music", "value": "Prettiest Thing I've Ever Seen" },
+      { "label": "artist", "value": "LANY (Reff Edition)" },
+      { "label": "footage", "value": "4-Pose Couple Photobooth Strip" },
+      { "label": "©", "value": "2026 seeyou babe · @epidoey" }
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "lany-prettiest",
+    "archetype": "ios-spotify-memories",
+    "title": "Prettiest Thing I've Ever Seen",
+    "artist": "LANY",
+    "editionTag": "Reff Only · 136 BPM",
+    "durationLabel": "00:36",
+    "durationSec": 36.0,
+    "bpm": 136,
+    "coverArt": "/motion-samples/lany-cover.jpg",
+    "lyricHighlight": "'Cause the smile that you give from the side of your eye — you're the prettiest thing I've ever seen",
+    "referenceStyle": "iOS iMessage × Spotify Synced Lyrics × Apple Photos Parallax",
+    "accentHex": "#0C36A3",
+    "paletteSwatches": ["#0A84FF", "#0C36A3", "#F4BE19", "#C81034", "#3B78F5"],
+    "actsSummary": ["iMessage Chat", "Spotify Blue", "Photos Yellow", "Spotify Red", "End Credits"],
+    "defaultFormat": "4:3",
+    "videos": {
+      "9:16": "/motion-samples/lany-prettiest-9x16.mp4",
+      "4:3": "/motion-samples/lany-prettiest-4x3.mp4",
+      "3:4": "/motion-samples/lany-prettiest-3x4.mp4",
+      "1:1": "/motion-samples/lany-prettiest-1x1.mp4",
+      "16:9": "/motion-samples/lany-prettiest-16x9.mp4"
+    }
+  },
+  {
+    "id": "chrisye-untukku",
+    "archetype": "ios-spotify-memories",
+    "title": "Untukku",
+    "artist": "Chrisye (Duet Edition)",
+    "editionTag": "Duet Reff · 118 BPM",
+    "durationLabel": "00:22",
+    "durationSec": 21.86,
+    "bpm": 117.5,
+    "coverArt": "/samples/pose-1-full.jpg",
+    "lyricHighlight": "Walau ke ujung dunia, pasti akan kunanti — karena ku yakin kau hanya untukku",
+    "referenceStyle": "iOS iMessage × Spotify Synced Lyrics × Apple Photos Parallax",
+    "accentHex": "#C81034",
+    "paletteSwatches": ["#0A84FF", "#0C36A3", "#F4BE19", "#C81034", "#3B78F5"],
+    "actsSummary": ["Chat LDR", "Duet Blue", "Grid Emas", "Duet Crimson", "Credit Reel"],
+    "defaultFormat": "4:3",
+    "videos": {
+      "9:16": "/motion-samples/chrisye-untukku-9x16.mp4",
+      "4:3": "/motion-samples/chrisye-untukku-4x3.mp4",
+      "3:4": "/motion-samples/chrisye-untukku-3x4.mp4",
+      "1:1": "/motion-samples/chrisye-untukku-1x1.mp4",
+      "16:9": "/motion-samples/chrisye-untukku-16x9.mp4"
+    }
+  }
+]

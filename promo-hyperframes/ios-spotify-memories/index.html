@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="id" data-format="4:3">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>seeyou babe — iOS × Spotify × Photos Motion Template</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="./assets/gsap.min.js"></script>
+    <style>
+      :root {
+        --u: min(1vw, 1vh);
+        --bg-dark: #0a0a0c;
+        --imsg-blue: #0a84ff;
+        --imsg-white: #f2f2f7;
+        --imsg-typing: #262629;
+        --imsg-meta: #8e8e93;
+        --lyrics-1-bg: #0c36a3;
+        --lyrics-1-ring: #041a54;
+        --grid-1-bg: #f4be19;
+        --lyrics-2-bg: #c81034;
+        --lyrics-2-ring: #5c0612;
+        --grid-2-bg: #3b78f5;
+        --font-ios: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", sans-serif;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: #000000;
+        font-family: var(--font-ios);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        user-select: none;
+      }
+
+      #root {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--bg-dark);
+      }
+
+      .clip {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      /* =====================================================================
+         ACT 1: iOS DARK MODE iMESSAGE INTRO
+         ===================================================================== */
+      #act-imsg-intro {
+        background: var(--bg-dark);
+        z-index: 10;
+      }
+
+      .imsg-viewport {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        padding: calc(var(--u) * 8) calc(var(--u) * 9) calc(var(--u) * 6);
+      }
+
+      html[data-format="9:16"] .imsg-viewport {
+        padding: 15vh 6vw 16vh;
+      }
+
+      html[data-format="3:4"] .imsg-viewport {
+        padding: 10vh 7vw 10vh;
+      }
+
+      .imsg-today {
+        text-align: center;
+        color: var(--imsg-meta);
+        font-size: calc(var(--u) * 2.4);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        margin-bottom: calc(var(--u) * 4.5);
+        flex-shrink: 0;
+      }
+
+      .imsg-thread {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 2.4);
+        will-change: transform;
+      }
+
+      .imsg-row {
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        transform-origin: center bottom;
+      }
+
+      .imsg-row.is-right {
+        align-items: flex-end;
+        transform-origin: right bottom;
+      }
+
+      .imsg-row.is-left {
+        align-items: flex-start;
+        transform-origin: left bottom;
+      }
+
+      .imsg-bubble {
+        position: relative;
+        max-width: 72%;
+        padding: calc(var(--u) * 2.1) calc(var(--u) * 3.3);
+        font-size: calc(var(--u) * 3.15);
+        font-weight: 500;
+        line-height: 1.28;
+        letter-spacing: -0.015em;
+        border-radius: calc(var(--u) * 4.2);
+      }
+
+      html[data-format="9:16"] .imsg-bubble {
+        max-width: 82%;
+        font-size: calc(var(--u) * 4.0);
+        padding: calc(var(--u) * 2.7) calc(var(--u) * 4.2);
+        border-radius: calc(var(--u) * 5.2);
+      }
+
+      .imsg-bubble.is-blue {
+        background: var(--imsg-blue);
+        color: #ffffff;
+        border-bottom-right-radius: calc(var(--u) * 1.1);
+      }
+
+      .imsg-bubble.is-blue::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        right: calc(var(--u) * -1.3);
+        width: calc(var(--u) * 2.6);
+        height: calc(var(--u) * 2.6);
+        background: radial-gradient(circle at 100% 0, transparent 62%, var(--imsg-blue) 64%);
+      }
+
+      .imsg-bubble.is-white {
+        background: var(--imsg-white);
+        color: #111113;
+        border-bottom-left-radius: calc(var(--u) * 1.1);
+      }
+
+      .imsg-bubble.is-white::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: calc(var(--u) * -1.3);
+        width: calc(var(--u) * 2.6);
+        height: calc(var(--u) * 2.6);
+        background: radial-gradient(circle at 0 0, transparent 62%, var(--imsg-white) 64%);
+      }
+
+      .imsg-delivered {
+        margin-top: calc(var(--u) * 0.9);
+        margin-right: calc(var(--u) * 0.8);
+        font-size: calc(var(--u) * 2.05);
+        font-weight: 500;
+        color: var(--imsg-meta);
+      }
+
+      html[data-format="9:16"] .imsg-delivered {
+        font-size: calc(var(--u) * 2.55);
+      }
+
+      /* Typing Indicator Bubble */
+      .imsg-typing {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: calc(var(--u) * 1.25);
+        padding: calc(var(--u) * 2.3) calc(var(--u) * 3.1);
+        border-radius: 999px;
+        background: var(--imsg-typing);
+      }
+
+      .imsg-typing .dot {
+        width: calc(var(--u) * 1.55);
+        height: calc(var(--u) * 1.55);
+        border-radius: 50%;
+        background: #8e8e93;
+      }
+
+      .imsg-typing-tail {
+        position: absolute;
+        bottom: calc(var(--u) * -0.9);
+        width: calc(var(--u) * 1.6);
+        height: calc(var(--u) * 1.6);
+        border-radius: 50%;
+        background: var(--imsg-typing);
+      }
+
+      .is-left .imsg-typing-tail {
+        left: calc(var(--u) * 0.4);
+      }
+
+      .is-right .imsg-typing-tail {
+        right: calc(var(--u) * 0.4);
+      }
+
+      /* 2x2 Photo Attachment Grid inside iMessage */
+      .imsg-photo-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: calc(var(--u) * 1.0);
+        width: calc(var(--u) * 44);
+        padding: calc(var(--u) * 0.6);
+        border-radius: calc(var(--u) * 3.2);
+        overflow: hidden;
+      }
+
+      html[data-format="9:16"] .imsg-photo-grid {
+        width: 68vw;
+      }
+
+      .imsg-photo-cell {
+        aspect-ratio: 1 / 1;
+        border-radius: calc(var(--u) * 2.0);
+        overflow: hidden;
+        background: #1c1c1e;
+      }
+
+      .imsg-photo-cell img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 22%;
+        display: block;
+      }
+
+      /* =====================================================================
+         TRANSITION: SPOTIFY CIRCULAR IRIS WIPE
+         ===================================================================== */
+      .spotify-wipe-layer {
+        z-index: 25;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+      }
+
+      .spotify-ring-outer,
+      .spotify-ring-inner {
+        position: absolute;
+        width: calc(var(--u) * 28);
+        height: calc(var(--u) * 28);
+        border-radius: 50%;
+        transform: scale(0);
+      }
+
+      .spotify-wipe-logo {
+        position: relative;
+        z-index: 3;
+        width: calc(var(--u) * 13.5);
+        height: calc(var(--u) * 13.5);
+        color: #ffffff;
+        transform: scale(0);
+      }
+
+      /* =====================================================================
+         ACT 2 & 5: SPOTIFY SYNCED LYRICS (BLUE & CRIMSON)
+         ===================================================================== */
+      .act-spotify {
+        opacity: 0;
+        z-index: 20;
+      }
+
+      .spotify-stage {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: calc(var(--u) * 8) calc(var(--u) * 11) calc(var(--u) * 18);
+      }
+
+      html[data-format="9:16"] .spotify-stage {
+        padding: 14vh 8vw 22vh;
+      }
+
+      .spotify-lyrics-cam {
+        width: 100%;
+        max-width: 82%;
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 2.8);
+        transform-origin: 24% 46%;
+        will-change: transform;
+      }
+
+      html[data-format="9:16"] .spotify-lyrics-cam {
+        max-width: 100%;
+        gap: calc(var(--u) * 3.4);
+      }
+
+      .lyric-line {
+        font-size: calc(var(--u) * 5.0);
+        font-weight: 800;
+        line-height: 1.15;
+        letter-spacing: -0.03em;
+        color: rgba(255, 255, 255, 0.36);
+      }
+
+      html[data-format="9:16"] .lyric-line {
+        font-size: calc(var(--u) * 6.4);
+      }
+
+      html[data-format="16:9"] .lyric-line {
+        font-size: calc(var(--u) * 5.4);
+      }
+
+      .lyric-line.is-active {
+        color: rgba(255, 255, 255, 0.72);
+      }
+
+      .lyric-word {
+        display: inline-block;
+        margin-right: 0.24em;
+        color: rgba(255, 255, 255, 0.68);
+        will-change: color, transform;
+      }
+
+      /* Bottom-left Spotify Mini Now-Playing Card (matches reference: crisp square cover + bare white text) */
+      .spotify-mini-card {
+        position: absolute;
+        left: calc(var(--u) * 4.2);
+        bottom: calc(var(--u) * 4.2);
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 2.0);
+        padding: 0;
+      }
+
+      html[data-format="9:16"] .spotify-mini-card {
+        left: 6vw;
+        bottom: 12vh;
+      }
+
+      .spotify-mini-cover {
+        width: calc(var(--u) * 10.2);
+        height: calc(var(--u) * 10.2);
+        border-radius: calc(var(--u) * 1.1);
+        object-fit: cover;
+        background: #ffffff;
+        padding: 2px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.30);
+        flex-shrink: 0;
+      }
+
+      .spotify-mini-meta {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 0.35);
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+      }
+
+      .spotify-mini-title {
+        font-size: calc(var(--u) * 2.55);
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+
+      .spotify-mini-artist {
+        font-size: calc(var(--u) * 2.05);
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.80);
+      }
+
+      /* =====================================================================
+         TRANSITION: APPLE PHOTOS PINWHEEL + WHITE FLASH
+         ===================================================================== */
+      .apple-photos-transition {
+        z-index: 45;
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+      }
+
+      .apple-flash-circle {
+        position: absolute;
+        width: calc(var(--u) * 22);
+        height: calc(var(--u) * 22);
+        border-radius: 50%;
+        background: #ffffff;
+        transform: scale(0);
+      }
+
+      .apple-photos-icon {
+        position: relative;
+        z-index: 2;
+        width: calc(var(--u) * 17.5);
+        height: calc(var(--u) * 17.5);
+        filter: drop-shadow(0 14px 32px rgba(0, 0, 0, 0.28));
+        transform: scale(0);
+      }
+
+      /* =====================================================================
+         ACT 3 & 6 + ACT 4 & 7: COMBINED APPLE PHOTOS PARALLAX + WHIP-PAN BRIDGE
+         ===================================================================== */
+      .pan-unit {
+        z-index: 30;
+        opacity: 0;
+        background: #0a0a0c;
+      }
+
+      .pan-world {
+        position: absolute;
+        top: -12%;
+        left: 0;
+        width: 210vw;
+        height: 124%;
+        display: flex;
+        transform-origin: 42% 50%;
+        will-change: transform;
+      }
+
+      .pan-photos-pane {
+        position: relative;
+        width: 100vw;
+        height: 100%;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #000000;
+        overflow: hidden;
+        z-index: 2;
+      }
+
+      /* Floating ambient fire/sparkle emojis on black sidebars (landscape 4:3 / 16:9) */
+      .ambient-emoji {
+        position: absolute;
+        font-size: calc(var(--u) * 7.8);
+        line-height: 1;
+        filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      html[data-format="9:16"] .ambient-emoji,
+      html[data-format="3:4"] .ambient-emoji,
+      html[data-format="1:1"] .ambient-emoji {
+        display: none;
+      }
+
+      /* Centered iPhone Apple Photos Viewport */
+      .photos-phone-frame {
+        position: relative;
+        z-index: 4;
+        width: calc(100vh * 0.72);
+        height: 100vh;
+        background: var(--grid-1-bg);
+        border-radius: calc(var(--u) * 3.6);
+        overflow: hidden;
+        padding: calc(var(--u) * 1.5);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      }
+
+      html[data-format="9:16"] .photos-phone-frame,
+      html[data-format="3:4"] .photos-phone-frame,
+      html[data-format="1:1"] .photos-phone-frame {
+        width: 96vw;
+        height: 98vh;
+        border-radius: calc(var(--u) * 4.5);
+        padding: calc(var(--u) * 2.0);
+      }
+
+      .photos-masonry {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: calc(var(--u) * 1.35);
+        width: 100%;
+        height: 165%;
+        margin-top: -24%;
+      }
+
+      html[data-format="9:16"] .photos-masonry,
+      html[data-format="3:4"] .photos-masonry {
+        height: 185%;
+        margin-top: -28%;
+      }
+
+      .masonry-col {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 1.35);
+        will-change: transform;
+      }
+
+      .masonry-tile {
+        width: 100%;
+        border-radius: calc(var(--u) * 2.2);
+        overflow: hidden;
+        background: rgba(0, 0, 0, 0.14);
+        flex-shrink: 0;
+      }
+
+      .masonry-tile.t-tall {
+        aspect-ratio: 3 / 4.05;
+      }
+
+      .masonry-tile.t-sq {
+        aspect-ratio: 1 / 1.05;
+      }
+
+      .masonry-tile img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 20%;
+        display: block;
+      }
+
+      .masonry-col.is-mono img {
+        filter: grayscale(100%) contrast(1.12);
+      }
+
+      /* iOS Liquid Glass Frosted Bottom Photos Toolbar */
+      .ios-photos-toolbar {
+        position: absolute;
+        left: 50%;
+        bottom: calc(var(--u) * 4.0);
+        transform: translateX(-50%);
+        z-index: 12;
+        width: 88%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: calc(var(--u) * 2.0);
+      }
+
+      html[data-format="9:16"] .ios-photos-toolbar {
+        bottom: 9vh;
+      }
+
+      .ios-glass-btn,
+      .ios-glass-pill {
+        height: calc(var(--u) * 7.4);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.82);
+        backdrop-filter: blur(18px) saturate(180%);
+        -webkit-backdrop-filter: blur(18px) saturate(180%);
+        border: 1px solid rgba(255, 255, 255, 0.65);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #111113;
+      }
+
+      .ios-glass-btn {
+        width: calc(var(--u) * 7.4);
+      }
+
+      .ios-glass-pill {
+        padding: 0 calc(var(--u) * 3.4);
+        gap: calc(var(--u) * 4.0);
+      }
+
+      .ios-glass-btn svg,
+      .ios-glass-pill svg {
+        width: calc(var(--u) * 3.4);
+        height: calc(var(--u) * 3.4);
+      }
+
+      /* Floating PiP Spotify Lyrics Card (Shrink-Dock Animation!) */
+      .pip-lyrics-card {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        z-index: 18;
+        width: 72%;
+        aspect-ratio: 4 / 3;
+        transform: translate(-50%, -50%);
+        border-radius: calc(var(--u) * 2.4);
+        border: 2.5px solid rgba(255, 255, 255, 0.92);
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.44);
+        overflow: hidden;
+        padding: calc(var(--u) * 2.8);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        will-change: transform, opacity;
+      }
+
+      html[data-format="9:16"] .pip-lyrics-card,
+      html[data-format="3:4"] .pip-lyrics-card {
+        width: 74%;
+        aspect-ratio: 4 / 3.3;
+        padding: calc(var(--u) * 3.0);
+      }
+
+      .pip-lyrics-text {
+        font-size: calc(var(--u) * 3.15);
+        font-weight: 800;
+        color: #ffffff;
+        line-height: 1.15;
+        letter-spacing: -0.025em;
+        padding-right: 4%;
+        transform: rotate(-2deg);
+        transform-origin: left center;
+      }
+
+      .pip-mini-footer {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--u) * 1.2);
+      }
+
+      .pip-mini-footer img {
+        width: calc(var(--u) * 4.8);
+        height: calc(var(--u) * 4.8);
+        border-radius: calc(var(--u) * 0.7);
+        object-fit: cover;
+        background: #ffffff;
+        padding: 1px;
+      }
+
+      .pip-mini-footer span {
+        font-size: calc(var(--u) * 1.65);
+        font-weight: 700;
+        color: #ffffff;
+        line-height: 1.15;
+      }
+
+      .pip-mini-footer small {
+        display: block;
+        font-size: calc(var(--u) * 1.4);
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.8);
+      }
+
+      /* Right Pane of Pan World: iMessage Bridge positioned cleanly beside phone edge */
+      .pan-imsg-pane {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 78.5vw;
+        width: 88vw;
+        z-index: 6;
+        opacity: 0;
+        background: var(--bg-dark);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0 calc(var(--u) * 10) 0 calc(var(--u) * 9);
+        gap: calc(var(--u) * 3.2);
+      }
+
+      html[data-format="16:9"] .pan-imsg-pane {
+        left: 71.5vw;
+        width: 88vw;
+      }
+
+      html[data-format="9:16"] .pan-imsg-pane,
+      html[data-format="3:4"] .pan-imsg-pane,
+      html[data-format="1:1"] .pan-imsg-pane {
+        left: 98.5vw;
+        width: 88vw;
+        padding: 0 7vw 0 7vw;
+      }
+
+      /* =====================================================================
+         ACT 8: WHITE FLASH + MINIMALIST SPLIT-SCREEN END CREDITS REEL
+         ===================================================================== */
+      #global-flash {
+        z-index: 70;
+        background: #ffffff;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      #act-credits {
+        z-index: 60;
+        background: #000000;
+        opacity: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: calc(var(--u) * 7);
+      }
+
+      .credits-grid {
+        width: 100%;
+        max-width: 92%;
+        display: grid;
+        grid-template-columns: 0.96fr 1.04fr;
+        align-items: center;
+        gap: calc(var(--u) * 6.5);
+      }
+
+      html[data-format="9:16"] .credits-grid,
+      html[data-format="3:4"] .credits-grid {
+        grid-template-columns: 1fr;
+        gap: calc(var(--u) * 7);
+        justify-items: center;
+      }
+
+      .credits-mini-reel {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border-radius: calc(var(--u) * 1.8);
+        overflow: hidden;
+        background: #111113;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7);
+      }
+
+      html[data-format="9:16"] .credits-mini-reel {
+        width: 82%;
+      }
+
+      .reel-slide {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .reel-slide-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        width: 72%;
+        height: 92%;
+        padding: 6px;
+        border-radius: 10px;
+      }
+
+      .reel-slide-grid img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 20%;
+        border-radius: 5px;
+      }
+
+      .reel-slide-lyrics {
+        width: 100%;
+        height: 100%;
+        padding: 12%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        color: #ffffff;
+        font-weight: 800;
+        font-size: calc(var(--u) * 2.6);
+        line-height: 1.15;
+        letter-spacing: -0.025em;
+      }
+
+      .credits-table {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--u) * 2.1);
+      }
+
+      .credits-row {
+        display: grid;
+        grid-template-columns: 36% 64%;
+        gap: calc(var(--u) * 2.6);
+        align-items: baseline;
+      }
+
+      .credits-label {
+        text-align: right;
+        color: rgba(255, 255, 255, 0.65);
+        font-size: calc(var(--u) * 2.05);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .credits-value {
+        text-align: left;
+        color: #ffffff;
+        font-size: calc(var(--u) * 2.1);
+        font-weight: 500;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+      }
+
+      html[data-format="9:16"] .credits-label,
+      html[data-format="9:16"] .credits-value {
+        font-size: calc(var(--u) * 2.75);
+      }
+
+      #credits-fade-black {
+        position: absolute;
+        inset: 0;
+        background: #000000;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 80;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <!-- ACT 1: iOS Dark Mode iMessage Chat Intro -->
+      <section id="act-imsg-intro" class="clip" data-start="0">
+        <div class="imsg-viewport">
+          <div class="imsg-thread" id="imsg-thread">
+            <div class="imsg-today" id="imsg-today">Today</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSITION 1: Spotify Iris Circle Wipe (Blue) -->
+      <div id="wipe-spotify-1" class="clip spotify-wipe-layer">
+        <div class="spotify-ring-outer" id="wipe1-outer"></div>
+        <div class="spotify-ring-inner" id="wipe1-inner"></div>
+        <svg class="spotify-wipe-logo" id="wipe1-logo" viewBox="0 0 168 168" fill="none">
+          <path d="M132.4 74.6C106.2 59.0 62.9 57.6 37.9 65.2C33.9 66.4 29.7 64.1 28.5 60.1C27.3 56.1 29.6 51.9 33.6 50.7C62.3 42.0 110.1 43.7 140.1 61.5C143.7 63.6 144.9 68.3 142.8 71.9C140.7 75.5 136.0 76.7 132.4 74.6Z" fill="currentColor" />
+          <path d="M123.6 99.6C121.8 102.5 118.0 103.4 115.1 101.6C93.2 88.1 59.8 84.2 33.9 92.1C30.6 93.1 27.1 91.2 26.1 87.9C25.1 84.6 27.0 81.1 30.3 80.1C59.9 71.1 96.7 75.4 121.6 90.7C124.5 92.5 125.4 96.6 123.6 99.6Z" fill="currentColor" />
+          <path d="M113.8 122.4C112.4 124.7 109.4 125.4 107.1 124.0C88.0 112.3 63.9 109.7 35.6 116.1C33.0 116.7 30.4 115.1 29.8 112.5C29.2 109.9 30.8 107.3 33.4 106.7C64.4 99.6 91.0 102.6 112.2 115.6C114.5 117.0 115.2 120.1 113.8 122.4Z" fill="currentColor" />
+        </svg>
+      </div>
+
+      <!-- ACT 2: Spotify Synced Lyrics (Royal Blue) -->
+      <section id="act-spotify-1" class="clip act-spotify">
+        <div class="spotify-stage">
+          <div class="spotify-lyrics-cam" id="spotify1-cam"></div>
+        </div>
+        <div class="spotify-mini-card" id="spotify1-card"></div>
+      </section>
+
+      <!-- TRANSITION 2: Apple Photos Pinwheel + White Flash -->
+      <div id="trans-photos-1" class="clip apple-photos-transition">
+        <div class="apple-flash-circle" id="photos1-flash"></div>
+        <svg class="apple-photos-icon" id="photos1-icon" viewBox="0 0 120 120">
+          <rect width="120" height="120" rx="28" fill="#FFFFFF" />
+          <g transform="translate(60,60)" style="mix-blend-mode: multiply">
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#FF9F0A" opacity="0.92" transform="rotate(0)" />
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#FFD60A" opacity="0.92" transform="rotate(45)" />
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#34C759" opacity="0.90" transform="rotate(90)" />
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#32ADE6" opacity="0.90" transform="rotate(135)" />
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#007AFF" opacity="0.90" transform="rotate(180)" />
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#AF52DE" opacity="0.88" transform="rotate(225)" />
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#FF2D55" opacity="0.90" transform="rotate(270)" />
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#FF3B30" opacity="0.90" transform="rotate(315)" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- ACT 3 & ACT 4: Apple Photos Yellow Parallax + Diagonal Whip-Pan iMessage Bridge 1 -->
+      <section id="pan-unit-1" class="clip pan-unit">
+        <div class="pan-world" id="pan-world-1">
+          <div class="pan-photos-pane" id="photos1-pane">
+            <div class="ambient-emoji" id="p1-e1" style="left: 4%; top: 18%">🔥</div>
+            <div class="ambient-emoji" id="p1-e2" style="left: 8%; top: 64%">🔥</div>
+            <div class="ambient-emoji" id="p1-e3" style="right: 5%; top: 24%">🔥</div>
+            <div class="ambient-emoji" id="p1-e4" style="right: 9%; top: 70%">🔥</div>
+            <div class="photos-phone-frame" id="photos1-frame">
+              <div class="photos-masonry" id="photos1-masonry"></div>
+              <div class="pip-lyrics-card" id="pip-card-1"></div>
+              <div class="ios-photos-toolbar">
+                <div class="ios-glass-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12" /><path d="M8 7l4-4 4 4" /><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
+                </div>
+                <div class="ios-glass-pill">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.5s-7.5-4.7-9.2-9C1.4 7.8 4 4.5 7.4 4.5c2 0 3.5 1.1 4.6 2.5 1.1-1.4 2.6-2.5 4.6-2.5 3.4 0 6 3.3 4.6 7-1.7 4.3-9.2 9-9.2 9Z" /></svg>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><circle cx="12" cy="8" r="0.6" fill="currentColor" /></svg>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /><circle cx="9" cy="7" r="2" fill="#fff" /><circle cx="15" cy="12" r="2" fill="#fff" /><circle cx="11" cy="17" r="2" fill="#fff" /></svg>
+                </div>
+                <div class="ios-glass-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16" /><path d="M10 4h4" /><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13" /></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="pan-imsg-pane" id="bridge1-pane"></div>
+        </div>
+      </section>
+
+      <!-- TRANSITION 3: Spotify Iris Circle Wipe (Crimson) -->
+      <div id="wipe-spotify-2" class="clip spotify-wipe-layer" style="z-index: 38">
+        <div class="spotify-ring-outer" id="wipe2-outer"></div>
+        <div class="spotify-ring-inner" id="wipe2-inner"></div>
+        <svg class="spotify-wipe-logo" id="wipe2-logo" viewBox="0 0 168 168" fill="none">
+          <path d="M132.4 74.6C106.2 59.0 62.9 57.6 37.9 65.2C33.9 66.4 29.7 64.1 28.5 60.1C27.3 56.1 29.6 51.9 33.6 50.7C62.3 42.0 110.1 43.7 140.1 61.5C143.7 63.6 144.9 68.3 142.8 71.9C140.7 75.5 136.0 76.7 132.4 74.6Z" fill="currentColor" />
+          <path d="M123.6 99.6C121.8 102.5 118.0 103.4 115.1 101.6C93.2 88.1 59.8 84.2 33.9 92.1C30.6 93.1 27.1 91.2 26.1 87.9C25.1 84.6 27.0 81.1 30.3 80.1C59.9 71.1 96.7 75.4 121.6 90.7C124.5 92.5 125.4 96.6 123.6 99.6Z" fill="currentColor" />
+          <path d="M113.8 122.4C112.4 124.7 109.4 125.4 107.1 124.0C88.0 112.3 63.9 109.7 35.6 116.1C33.0 116.7 30.4 115.1 29.8 112.5C29.2 109.9 30.8 107.3 33.4 106.7C64.4 99.6 91.0 102.6 112.2 115.6C114.5 117.0 115.2 120.1 113.8 122.4Z" fill="currentColor" />
+        </svg>
+      </div>
+
+      <!-- ACT 5: Spotify Synced Lyrics (Crimson) -->
+      <section id="act-spotify-2" class="clip act-spotify" style="z-index: 36">
+        <div class="spotify-stage">
+          <div class="spotify-lyrics-cam" id="spotify2-cam"></div>
+        </div>
+        <div class="spotify-mini-card" id="spotify2-card"></div>
+      </section>
+
+      <!-- TRANSITION 4: Apple Photos Pinwheel + White Flash -->
+      <div id="trans-photos-2" class="clip apple-photos-transition" style="z-index: 54">
+        <div class="apple-flash-circle" id="photos2-flash"></div>
+        <svg class="apple-photos-icon" id="photos2-icon" viewBox="0 0 120 120">
+          <rect width="120" height="120" rx="28" fill="#FFFFFF" />
+          <g transform="translate(60,60)" style="mix-blend-mode: multiply">
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#FF9F0A" opacity="0.92" transform="rotate(0)" />
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#FFD60A" opacity="0.92" transform="rotate(45)" />
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#34C759" opacity="0.90" transform="rotate(90)" />
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#32ADE6" opacity="0.90" transform="rotate(135)" />
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#007AFF" opacity="0.90" transform="rotate(180)" />
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#AF52DE" opacity="0.88" transform="rotate(225)" />
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#FF2D55" opacity="0.90" transform="rotate(270)" />
+            <rect x="-11" y="-44" width="22" height="38" rx="11" fill="#FF3B30" opacity="0.90" transform="rotate(315)" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- ACT 6 & ACT 7: Apple Photos Cobalt Blue Parallax + Diagonal Whip-Pan iMessage Bridge 2 -->
+      <section id="pan-unit-2" class="clip pan-unit" style="z-index: 48">
+        <div class="pan-world" id="pan-world-2">
+          <div class="pan-photos-pane" id="photos2-pane">
+            <div class="ambient-emoji" id="p2-e1" style="left: 5%; top: 20%">✨</div>
+            <div class="ambient-emoji" id="p2-e2" style="left: 9%; top: 66%">✨</div>
+            <div class="ambient-emoji" id="p2-e3" style="right: 5%; top: 26%">✨</div>
+            <div class="ambient-emoji" id="p2-e4" style="right: 8%; top: 72%">✨</div>
+            <div class="photos-phone-frame" id="photos2-frame">
+              <div class="photos-masonry" id="photos2-masonry"></div>
+              <div class="pip-lyrics-card" id="pip-card-2"></div>
+              <div class="ios-photos-toolbar">
+                <div class="ios-glass-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12" /><path d="M8 7l4-4 4 4" /><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
+                </div>
+                <div class="ios-glass-pill">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.5s-7.5-4.7-9.2-9C1.4 7.8 4 4.5 7.4 4.5c2 0 3.5 1.1 4.6 2.5 1.1-1.4 2.6-2.5 4.6-2.5 3.4 0 6 3.3 4.6 7-1.7 4.3-9.2 9-9.2 9Z" /></svg>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><circle cx="12" cy="8" r="0.6" fill="currentColor" /></svg>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /><circle cx="9" cy="7" r="2" fill="#fff" /><circle cx="15" cy="12" r="2" fill="#fff" /><circle cx="11" cy="17" r="2" fill="#fff" /></svg>
+                </div>
+                <div class="ios-glass-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16" /><path d="M10 4h4" /><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13" /></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="pan-imsg-pane" id="bridge2-pane"></div>
+        </div>
+      </section>
+
+      <!-- ACT 8: Split-Screen Minimalist End Credits Reel -->
+      <section id="act-credits" class="clip">
+        <div class="credits-grid">
+          <div class="credits-mini-reel" id="credits-mini-reel"></div>
+          <div class="credits-table" id="credits-table"></div>
+        </div>
+        <div id="credits-fade-black"></div>
+      </section>
+
+      <!-- Global White Flash Overlay -->
+      <div id="global-flash" class="clip"></div>
+    </div>
+
+    <script>
+      (async function boot() {
+        const params = new URLSearchParams(window.location.search);
+        const templateId = params.get("template") || "lany-prettiest";
+        const format = params.get("format") || "4:3";
+        const isRenderMode = params.get("render") === "1";
+
+        document.documentElement.dataset.format = format;
+
+        const cfg =
+          window.__INJECT_CONFIG__ ||
+          (await fetch(`./templates/${templateId}.json`).then((r) => {
+            if (!r.ok) throw new Error(`Template not found: ${templateId}`);
+            return r.json();
+          }));
+
+        // Apply palette CSS variables
+        const rootStyle = document.documentElement.style;
+        rootStyle.setProperty("--lyrics-1-bg", cfg.palette.lyrics1Bg);
+        rootStyle.setProperty("--lyrics-1-ring", cfg.palette.lyrics1Ring);
+        rootStyle.setProperty("--grid-1-bg", cfg.palette.grid1Bg);
+        rootStyle.setProperty("--lyrics-2-bg", cfg.palette.lyrics2Bg);
+        rootStyle.setProperty("--lyrics-2-ring", cfg.palette.lyrics2Ring);
+        rootStyle.setProperty("--grid-2-bg", cfg.palette.grid2Bg);
+
+        document.getElementById("wipe1-outer").style.background = cfg.palette.lyrics1Ring;
+        document.getElementById("wipe1-inner").style.background = cfg.palette.lyrics1Bg;
+        document.getElementById("act-spotify-1").style.background = cfg.palette.lyrics1Bg;
+        document.getElementById("photos1-frame").style.background = cfg.palette.grid1Bg;
+
+        document.getElementById("wipe2-outer").style.background = cfg.palette.lyrics2Ring;
+        document.getElementById("wipe2-inner").style.background = cfg.palette.lyrics2Bg;
+        document.getElementById("act-spotify-2").style.background = cfg.palette.lyrics2Bg;
+        document.getElementById("photos2-frame").style.background = cfg.palette.grid2Bg;
+
+        // Helpers
+        function el(tag, cls, html) {
+          const d = document.createElement(tag);
+          if (cls) d.className = cls;
+          if (html !== undefined) d.innerHTML = html;
+          return d;
+        }
+
+        function createTypingEl(side) {
+          const row = el("div", `imsg-row is-${side}`);
+          const wrap = el(
+            "div",
+            "imsg-typing",
+            `<span class="dot d1"></span><span class="dot d2"></span><span class="dot d3"></span><span class="imsg-typing-tail"></span>`,
+          );
+          row.appendChild(wrap);
+          row.style.opacity = "0";
+          row.style.display = "none";
+          return row;
+        }
+
+        function createMessageRow(ev) {
+          const row = el("div", `imsg-row is-${ev.side}`);
+          if (ev.type === "photos") {
+            const grid = el("div", "imsg-photo-grid");
+            cfg.photos.grid2x2.forEach((src) => {
+              const cell = el("div", "imsg-photo-cell");
+              const img = document.createElement("img");
+              img.src = src;
+              cell.appendChild(img);
+              grid.appendChild(cell);
+            });
+            row.appendChild(grid);
+          } else {
+            const cls = ev.side === "right" ? "imsg-bubble is-blue" : "imsg-bubble is-white";
+            row.appendChild(el("div", cls, ev.text));
+            if (ev.delivered) {
+              row.appendChild(el("div", "imsg-delivered", "Delivered"));
+            }
+          }
+          row.style.opacity = "0";
+          row.style.display = "none";
+          return row;
+        }
+
+        // 1. Populate Act 1 iMessage Intro
+        document.getElementById("imsg-today").textContent = cfg.chatIntro.header;
+        const threadEl = document.getElementById("imsg-thread");
+        const introNodes = cfg.chatIntro.events.map((ev) => {
+          const typingNode = ev.typingAt !== undefined ? createTypingEl(ev.side) : null;
+          const msgNode = createMessageRow(ev);
+          if (typingNode) threadEl.appendChild(typingNode);
+          threadEl.appendChild(msgNode);
+          return { ev, typingNode, msgNode };
+        });
+
+        // 2. Populate Spotify Synced Lyrics Acts
+        function populateSpotify(camId, cardId, spec) {
+          const cam = document.getElementById(camId);
+          cam.innerHTML = "";
+          if (spec.prevLine) {
+            cam.appendChild(el("div", "lyric-line", spec.prevLine));
+          }
+          const activeWordSpans = [];
+          spec.activeLines.forEach((lineText) => {
+            const lineEl = el("div", "lyric-line is-active");
+            lineText.split(" ").forEach((word) => {
+              const sp = el("span", "lyric-word", word);
+              lineEl.appendChild(sp);
+              activeWordSpans.push(sp);
+            });
+            cam.appendChild(lineEl);
+          });
+          (spec.nextLines || []).forEach((lineText) => {
+            cam.appendChild(el("div", "lyric-line", lineText));
+          });
+
+          const card = document.getElementById(cardId);
+          card.innerHTML = `
+            <img class="spotify-mini-cover" src="${cfg.coverArt}" alt="${cfg.title}" />
+            <div class="spotify-mini-meta">
+              <div class="spotify-mini-title">${cfg.title}</div>
+              <div class="spotify-mini-artist">${cfg.artist}</div>
+            </div>
+          `;
+          return activeWordSpans;
+        }
+
+        const sp1Words = populateSpotify("spotify1-cam", "spotify1-card", cfg.spotify1);
+        const sp2Words = populateSpotify("spotify2-cam", "spotify2-card", cfg.spotify2);
+
+        // 3. Populate Apple Photos 3-Column Parallax Grids + PiP Cards
+        function populateMasonry(masonryId, photosList, monoCol1) {
+          const container = document.getElementById(masonryId);
+          container.innerHTML = "";
+          const cols = [0, 1, 2].map((ci) => {
+            const col = el("div", `masonry-col${ci === 0 && monoCol1 ? " is-mono" : ""}`);
+            col.id = `${masonryId}-col-${ci}`;
+            container.appendChild(col);
+            return col;
+          });
+          // 8 tiles per column (wrapping photosList seamlessly) for endless parallax travel across all formats (incl. 9:16)
+          const pattern = [
+            ["t-sq", "t-tall", "t-sq", "t-tall", "t-sq", "t-tall", "t-sq", "t-tall"],
+            ["t-tall", "t-sq", "t-tall", "t-sq", "t-tall", "t-sq", "t-tall", "t-sq"],
+            ["t-sq", "t-tall", "t-sq", "t-tall", "t-sq", "t-tall", "t-sq", "t-tall"],
+          ];
+          for (let ci = 0; ci < 3; ci++) {
+            for (let ri = 0; ri < 8; ri++) {
+              const idx = (ci * 4 + ri) % photosList.length;
+              const tile = el("div", `masonry-tile ${pattern[ci][ri]}`);
+              const img = document.createElement("img");
+              img.src = photosList[idx];
+              tile.appendChild(img);
+              cols[ci].appendChild(tile);
+            }
+          }
+          return cols;
+        }
+
+        const p1Cols = populateMasonry("photos1-masonry", cfg.photos.masonry1, cfg.photos1.monoCol1);
+        const p2Cols = populateMasonry("photos2-masonry", cfg.photos.masonry2, cfg.photos2.monoCol1);
+
+        // Set emojis
+        ["p1-e1", "p1-e2", "p1-e3", "p1-e4"].forEach((id) => {
+          document.getElementById(id).textContent = cfg.photos1.emoji || "🔥";
+        });
+        ["p2-e1", "p2-e2", "p2-e3", "p2-e4"].forEach((id) => {
+          document.getElementById(id).textContent = cfg.photos2.emoji || "✨";
+        });
+
+        function populatePip(pipId, bgHex, spec) {
+          const pip = document.getElementById(pipId);
+          pip.style.background = bgHex;
+          pip.innerHTML = `
+            <div class="pip-lyrics-text">${spec.activeLines.join(" ")}</div>
+            <div class="pip-mini-footer">
+              <img src="${cfg.coverArt}" alt="${cfg.title}" />
+              <span>${cfg.title}<small>${cfg.artist}</small></span>
+            </div>
+          `;
+        }
+        populatePip("pip-card-1", cfg.palette.lyrics1Bg, cfg.spotify1);
+        populatePip("pip-card-2", cfg.palette.lyrics2Bg, cfg.spotify2);
+
+        // 4. Populate Bridge 1 & Bridge 2 iMessage Panes
+        function populateBridge(paneId, br) {
+          const pane = document.getElementById(paneId);
+          pane.innerHTML = "";
+          const rNode = createMessageRow({ side: "right", text: br.rightMsg, delivered: true });
+          const lTyping = createTypingEl("left");
+          const lNode = createMessageRow({ side: "left", text: br.leftMsg });
+          pane.appendChild(rNode);
+          pane.appendChild(lTyping);
+          pane.appendChild(lNode);
+          return { rNode, lTyping, lNode };
+        }
+        const b1 = populateBridge("bridge1-pane", cfg.bridge1);
+        const b2 = populateBridge("bridge2-pane", cfg.bridge2);
+
+        // 5. Populate Act 8 Split-Screen End Credits Reel
+        const reelBox = document.getElementById("credits-mini-reel");
+        const reelSlides = [];
+        function addReelSlide(html, bg) {
+          const s = el("div", "reel-slide", html);
+          s.style.background = bg;
+          reelBox.appendChild(s);
+          reelSlides.push(s);
+        }
+        addReelSlide(
+          `<div class="reel-slide-lyrics">${cfg.spotify1.activeLines[0]}</div>`,
+          cfg.palette.lyrics1Bg,
+        );
+        addReelSlide(
+          `<div class="reel-slide-grid" style="background:${cfg.palette.grid1Bg}">${cfg.photos.masonry1
+            .slice(0, 6)
+            .map((u) => `<img src="${u}"/>`)
+            .join("")}</div>`,
+          "#000000",
+        );
+        addReelSlide(
+          `<div class="reel-slide-lyrics">${cfg.spotify2.activeLines[0]}</div>`,
+          cfg.palette.lyrics2Bg,
+        );
+        addReelSlide(
+          `<div class="reel-slide-grid" style="background:${cfg.palette.grid2Bg}">${cfg.photos.masonry2
+            .slice(0, 6)
+            .map((u) => `<img src="${u}"/>`)
+            .join("")}</div>`,
+          "#000000",
+        );
+        addReelSlide(
+          `<div style="padding:10%;width:100%;display:flex;flex-direction:column;gap:8px;"><div style="align-self:flex-end;background:#0A84FF;color:#fff;padding:7px 12px;border-radius:14px;font-size:12px;font-weight:600;">${cfg.bridge2.rightMsg}</div><div style="align-self:flex-start;background:#F2F2F7;color:#111;padding:7px 12px;border-radius:14px;font-size:12px;font-weight:600;">${cfg.bridge2.leftMsg}</div></div>`,
+          "#0A0A0C",
+        );
+
+        const creditsTable = document.getElementById("credits-table");
+        cfg.credits.rows.forEach((row) => {
+          creditsTable.appendChild(
+            el(
+              "div",
+              "credits-row",
+              `<div class="credits-label">${row.label}</div><div class="credits-value">${row.value}</div>`,
+            ),
+          );
+        });
+
+        // Wait for fonts & every single image to finish decoding before building timeline
+        const imgs = Array.from(document.querySelectorAll("img"));
+        await Promise.all(
+          imgs.map((img) =>
+            img.complete
+              ? Promise.resolve()
+              : new Promise((res) => {
+                  img.onload = res;
+                  img.onerror = res;
+                }),
+          ),
+        );
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+
+        // =====================================================================
+        // MASTER DETERMINISTIC GSAP TIMELINE (HyperFrames Standard)
+        // =====================================================================
+        const tl = gsap.timeline({ paused: true });
+        tl.set("#root", { opacity: 1 }, 0);
+
+        // --- ACT 1: iMessage Intro ---
+        introNodes.forEach(({ ev, typingNode, msgNode }) => {
+          if (typingNode) {
+            const dots = typingNode.querySelectorAll(".dot");
+            const typingDur = Math.max(0.28, ev.at - ev.typingAt - 0.04);
+            tl.set(typingNode, { display: "flex" }, ev.typingAt);
+            tl.fromTo(
+              typingNode,
+              { opacity: 0, scale: 0.72, y: 12 },
+              { opacity: 1, scale: 1, y: 0, duration: 0.18, ease: "back.out(1.6)" },
+              ev.typingAt,
+            );
+            tl.to(
+              dots,
+              {
+                opacity: 0.35,
+                y: -3,
+                stagger: { each: 0.08, repeat: 2, yoyo: true },
+                duration: 0.14,
+              },
+              ev.typingAt + 0.08,
+            );
+            tl.set(typingNode, { opacity: 0, display: "none" }, ev.at - 0.02);
+          }
+
+          tl.set(msgNode, { display: "flex" }, ev.at);
+          tl.fromTo(
+            msgNode,
+            { opacity: 0, scale: 0.76, y: 18, rotateZ: ev.side === "right" ? -3.5 : 3.5 },
+            { opacity: 1, scale: 1, y: 0, rotateZ: 0, duration: 0.36, ease: "back.out(1.55)" },
+            ev.at,
+          );
+
+          // Scroll thread up neatly when 2x2 photo attachment arrives!
+          if (ev.type === "photos") {
+            const scrollShift = format === "9:16" ? "-22vh" : "-28vh";
+            tl.to(threadEl, { y: scrollShift, duration: 0.55, ease: "power3.out" }, ev.at);
+          }
+        });
+
+        // --- Helper: Spotify Iris Wipe + Lyrics Camera ---
+        function addSpotifyAct(wipeLayer, outerEl, innerEl, logoEl, actEl, camEl, wordSpans, spec) {
+          const w0 = spec.wipeAt;
+          const l0 = spec.lyricsAt;
+          const end = spec.endAt;
+
+          tl.set(wipeLayer, { opacity: 1 }, w0);
+          tl.fromTo(
+            logoEl,
+            { scale: 0, opacity: 0 },
+            { scale: 1.05, opacity: 1, duration: 0.3, ease: "back.out(1.7)" },
+            w0,
+          );
+          tl.fromTo(
+            outerEl,
+            { scale: 0 },
+            { scale: 16, duration: 0.72, ease: "expo.inOut" },
+            w0 + 0.04,
+          );
+          tl.fromTo(
+            innerEl,
+            { scale: 0 },
+            { scale: 16, duration: 0.68, ease: "expo.inOut" },
+            w0 + 0.16,
+          );
+          tl.set(actEl, { opacity: 1 }, l0 - 0.14);
+          tl.to(
+            logoEl,
+            { y: 120, scale: 0.45, opacity: 0, duration: 0.34, ease: "power2.in" },
+            l0 - 0.12,
+          );
+          tl.set(wipeLayer, { opacity: 0 }, l0 + 0.25);
+
+          // 3D Camera Push-In + Counterclockwise Tilt + Horizontal Track (signature look!)
+          const camDur = Math.max(2.0, end - l0);
+          const isTall = format === "9:16" || format === "3:4";
+          tl.fromTo(
+            camEl,
+            { scale: isTall ? 0.86 : 0.78, rotateZ: -0.4, xPercent: 0, yPercent: 2 },
+            {
+              scale: isTall ? 1.30 : 1.48,
+              rotateZ: -5.6,
+              xPercent: isTall ? -3 : -7,
+              yPercent: -4,
+              duration: camDur,
+              ease: "power1.inOut",
+            },
+            l0 - 0.1,
+          );
+
+          // Word-by-word Spotify lyric illumination cascade
+          const spanCount = Math.max(1, wordSpans.length);
+          const wordSpanTime = (camDur * 0.68) / spanCount;
+          wordSpans.forEach((sp, idx) => {
+            tl.to(
+              sp,
+              { color: "#FFFFFF", duration: 0.16, ease: "power2.out" },
+              l0 + idx * wordSpanTime,
+            );
+          });
+        }
+
+        addSpotifyAct(
+          "#wipe-spotify-1",
+          "#wipe1-outer",
+          "#wipe1-inner",
+          "#wipe1-logo",
+          "#act-spotify-1",
+          "#spotify1-cam",
+          sp1Words,
+          cfg.spotify1,
+        );
+
+        // --- Helper: Apple Photos Pinwheel + White Flash + Parallax + PiP Dock + Whip-Pan Bridge ---
+        function addPhotosAndBridge(
+          transLayer,
+          iconEl,
+          flashEl,
+          panUnit,
+          panWorld,
+          bridgePaneEl,
+          cols,
+          pipEl,
+          emojiIds,
+          pSpec,
+          bSpec,
+          nextCutAt,
+        ) {
+          // Apple Photos Pinwheel pop -> White Circular Flash Wipe
+          tl.set(transLayer, { opacity: 1 }, pSpec.iconAt);
+          tl.fromTo(
+            iconEl,
+            { scale: 0, rotate: -14 },
+            { scale: 1.08, rotate: 0, duration: 0.34, ease: "back.out(1.8)" },
+            pSpec.iconAt,
+          );
+          tl.fromTo(
+            flashEl,
+            { scale: 0.45, opacity: 1 },
+            { scale: 26, opacity: 1, duration: 0.42, ease: "expo.in" },
+            pSpec.flashAt - 0.2,
+          );
+          tl.set(panUnit, { opacity: 1 }, pSpec.gridAt);
+          tl.to(transLayer, { opacity: 0, duration: 0.24, ease: "power2.out" }, pSpec.gridAt + 0.04);
+
+          // 3-Column Opposite Vertical Parallax
+          const travelDur = Math.max(2.0, bSpec.panAt - pSpec.gridAt + 0.8);
+          tl.fromTo(cols[0], { yPercent: -14 }, { yPercent: 12, duration: travelDur, ease: "none" }, pSpec.gridAt);
+          tl.fromTo(cols[1], { yPercent: 12 }, { yPercent: -16, duration: travelDur, ease: "none" }, pSpec.gridAt);
+          tl.fromTo(cols[2], { yPercent: -12 }, { yPercent: 14, duration: travelDur, ease: "none" }, pSpec.gridAt);
+
+          // Ambient floating side emojis drift up gently
+          emojiIds.forEach((eid, idx) => {
+            tl.fromTo(
+              `#${eid}`,
+              { opacity: 1, y: 26 * (idx % 2 === 0 ? 1 : -1), rotate: idx % 2 === 0 ? -8 : 8 },
+              { y: -38, rotate: idx % 2 === 0 ? 8 : -8, duration: travelDur, ease: "sine.inOut" },
+              pSpec.gridAt,
+            );
+            // Fade floating side emojis out cleanly right before diagonal whip-pan
+            tl.to(`#${eid}`, { opacity: 0, duration: 0.18, ease: "power1.out" }, bSpec.panAt - 0.04);
+          });
+
+          // Floating PiP Spotify Lyrics Card Shrink & Diagonal Dock to Bottom-Right!
+          tl.fromTo(
+            pipEl,
+            { opacity: 0, scale: 1.05, xPercent: -50, yPercent: -52 },
+            { opacity: 1, scale: 0.90, xPercent: -50, yPercent: -50, duration: 0.24, ease: "power2.out" },
+            pSpec.pipEnterAt,
+          );
+          tl.to(
+            pipEl,
+            {
+              scale: 0.50,
+              xPercent: -16,
+              yPercent: -6,
+              duration: Math.max(0.35, pSpec.pipDockAt - pSpec.pipEnterAt),
+              ease: "power3.inOut",
+            },
+            pSpec.pipEnterAt + 0.22,
+          );
+          tl.to(
+            pipEl,
+            {
+              xPercent: 78,
+              yPercent: 28,
+              opacity: 0,
+              duration: 0.42,
+              ease: "power2.in",
+            },
+            pSpec.pipExitAt,
+          );
+
+          // Diagonal Camera Whip-Pan to iMessage Bridge (leaves angled ~14vw sliver of colored photo phone on left!)
+          const panShiftVw = format === "4:3" ? -63 : format === "16:9" ? -56 : -84;
+          tl.to(bridgePaneEl, { opacity: 1, duration: 0.14, ease: "power1.out" }, bSpec.panAt);
+          tl.to(
+            panWorld,
+            {
+              x: `${panShiftVw}vw`,
+              rotateZ: -6.5,
+              duration: 0.62,
+              ease: "power3.inOut",
+            },
+            bSpec.panAt,
+          );
+
+          // Bridge Messages
+          const { rNode, lTyping, lNode } = bSpec._nodes;
+          tl.set(rNode, { display: "flex" }, bSpec.rightAt);
+          tl.fromTo(
+            rNode,
+            { opacity: 0, scale: 0.72, y: 16, rotateZ: -3 },
+            { opacity: 1, scale: 1, y: 0, rotateZ: 0, duration: 0.28, ease: "back.out(1.6)" },
+            bSpec.rightAt,
+          );
+
+          tl.set(lTyping, { display: "flex" }, bSpec.leftTypingAt);
+          tl.fromTo(
+            lTyping,
+            { opacity: 0, scale: 0.72 },
+            { opacity: 1, scale: 1, duration: 0.16, ease: "back.out(1.5)" },
+            bSpec.leftTypingAt,
+          );
+          tl.set(lTyping, { opacity: 0, display: "none" }, bSpec.leftAt - 0.02);
+
+          tl.set(lNode, { display: "flex" }, bSpec.leftAt);
+          tl.fromTo(
+            lNode,
+            { opacity: 0, scale: 0.72, y: 16, rotateZ: 3 },
+            { opacity: 1, scale: 1, y: 0, rotateZ: 0, duration: 0.28, ease: "back.out(1.6)" },
+            bSpec.leftAt,
+          );
+
+          // Hide after next act takes over
+          if (nextCutAt) {
+            tl.set(panUnit, { opacity: 0 }, nextCutAt + 0.65);
+          }
+        }
+
+        cfg.bridge1._nodes = b1;
+        addPhotosAndBridge(
+          "#trans-photos-1",
+          "#photos1-icon",
+          "#photos1-flash",
+          "#pan-unit-1",
+          "#pan-world-1",
+          "#bridge1-pane",
+          p1Cols,
+          "#pip-card-1",
+          ["p1-e1", "p1-e2", "p1-e3", "p1-e4"],
+          cfg.photos1,
+          cfg.bridge1,
+          cfg.spotify2.lyricsAt,
+        );
+
+        // --- ACT 5: Spotify Synced Lyrics (Crimson) ---
+        addSpotifyAct(
+          "#wipe-spotify-2",
+          "#wipe2-outer",
+          "#wipe2-inner",
+          "#wipe2-logo",
+          "#act-spotify-2",
+          "#spotify2-cam",
+          sp2Words,
+          cfg.spotify2,
+        );
+
+        // --- ACT 6 & ACT 7: Apple Photos Blue Parallax + iMessage Bridge 2 ---
+        cfg.bridge2._nodes = b2;
+        addPhotosAndBridge(
+          "#trans-photos-2",
+          "#photos2-icon",
+          "#photos2-flash",
+          "#pan-unit-2",
+          "#pan-world-2",
+          "#bridge2-pane",
+          p2Cols,
+          "#pip-card-2",
+          ["p2-e1", "p2-e2", "p2-e3", "p2-e4"],
+          cfg.photos2,
+          cfg.bridge2,
+          cfg.credits.startAt,
+        );
+
+        // --- ACT 8: White Flash -> Split-Screen End Credits Reel ---
+        tl.fromTo(
+          "#global-flash",
+          { opacity: 0 },
+          { opacity: 1, duration: 0.16, ease: "power2.in" },
+          cfg.bridge2.flashAt,
+        );
+        tl.set("#act-credits", { opacity: 1 }, cfg.credits.startAt);
+        tl.to(
+          "#global-flash",
+          { opacity: 0, duration: 0.34, ease: "power2.out" },
+          cfg.credits.startAt,
+        );
+
+        // Rapid highlight montage loop on left preview box
+        const credDur = cfg.credits.endAt - cfg.credits.startAt;
+        const step = 0.38;
+        const cuts = Math.max(4, Math.ceil(credDur / step));
+        for (let k = 0; k < cuts; k++) {
+          const slideIdx = k % reelSlides.length;
+          const tCut = cfg.credits.startAt + k * step;
+          reelSlides.forEach((s, si) => {
+            tl.set(s, { opacity: si === slideIdx ? 1 : 0 }, tCut);
+          });
+        }
+
+        // Credits fade-out cleanly to black
+        tl.to(
+          "#credits-fade-black",
+          { opacity: 1, duration: Math.max(0.6, cfg.credits.endAt - cfg.credits.fadeOutAt), ease: "power2.inOut" },
+          cfg.credits.fadeOutAt,
+        );
+
+        // Ensure timeline total duration matches song duration exactly
+        tl.set({}, {}, cfg.durationSec);
+
+        // Register HyperFrames + Renderer hooks
+        window.__timelines = window.__timelines || {};
+        window.__timelines.main = tl;
+        window.__seek = (sec) => {
+          tl.seek(Math.min(cfg.durationSec, Math.max(0, sec)), false);
+        };
+        window.__READY__ = true;
+
+        // If opened interactively in a browser (not headless frame capture), auto-play loop!
+        if (!isRenderMode) {
+          tl.repeat(-1).play(0);
+        }
+      })();
+    </script>
+  </body>
+</html>
