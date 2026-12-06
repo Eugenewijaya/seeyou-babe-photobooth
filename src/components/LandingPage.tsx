@@ -149,9 +149,6 @@ export function LandingPage() {
             <a href="#cara-kerja" className="topbar-link">
               Cara Kerja
             </a>
-            <Link href="/promo" className="topbar-link">
-              Promo
-            </Link>
           </nav>
 
           <Link href="/booth" className="journal-nav-cta" data-testid="nav-start-booth">
@@ -552,7 +549,6 @@ export function LandingPage() {
           <span>{BRAND.appName}</span>
           <div className="calm-footer-links">
             <Link href="/booth">Studio</Link>
-            <Link href="/promo">Film Promo</Link>
             <a href={BRAND.creditUrl} target="_blank" rel="noopener noreferrer">
               Instagram {BRAND.creditHandle}
             </a>

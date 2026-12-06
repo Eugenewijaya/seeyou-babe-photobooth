@@ -1299,9 +1299,6 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
             <Link href="/" className="topbar-link">
               Beranda
             </Link>
-            <Link href="/promo" className="topbar-link" data-testid="link-promo-film">
-              Promo
-            </Link>
             <button
               type="button"
               className="nav-icon-btn"
@@ -2189,7 +2186,6 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
           <span>{BRAND.appName}</span>
           <div className="calm-footer-links">
             <Link href="/">Beranda</Link>
-            <Link href="/promo">Film Promo</Link>
             <a href={BRAND.creditUrl} target="_blank" rel="noopener noreferrer">
               Instagram {BRAND.creditHandle}
             </a>
