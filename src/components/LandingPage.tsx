@@ -245,7 +245,7 @@ export function LandingPage() {
                       <strong>Nadia</strong>
                       <span>2m</span>
                     </div>
-                    <p>Melengkapi sisi kanan dari Tokyo</p>
+                    <p>Melengkapi pose dari Tokyo</p>
                   </div>
                 </div>
               </div>
@@ -303,7 +303,6 @@ export function LandingPage() {
               ))}
               <div className="hero-sample-footer">
                 <span className="strip-footer-script">Raka &amp; Nadia</span>
-                <span>5,784 km</span>
               </div>
             </div>
           </div>
