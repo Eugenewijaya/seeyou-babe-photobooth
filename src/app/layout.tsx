@@ -1,45 +1,62 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const barlowCondensed = Barlow_Condensed({
+const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
-  weight: ["800", "900"],
-  variable: "--font-barlow-condensed",
+  weight: ["400"],
+  style: ["normal", "italic"],
+  variable: "--font-serif",
   display: "swap",
 });
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-jakarta",
   display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400", "500", "600"],
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "seeyou babe photobooth ★ — 4 Poses · 1 Song · 2 Cities",
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL ?? "https://seeyou-babe-photobooth.vercel.app",
+  ),
+  title: "seeyou babe photobooth — Two cities, one quiet strip",
   description:
-    "Editorial split-strip photobooth for LDR couples with distance flight map, airplane animation & moving IG Story video export. Crafted by @epidoey.",
+    "Photobooth split-strip untuk pasangan jarak jauh dengan peta perjalanan nyata, cuaca & waktu lokal dua kota, pilihan lagu studio, dan ekspor video IG Story.",
+  openGraph: {
+    title: "seeyou babe photobooth — Two cities, one quiet strip",
+    description:
+      "Foto 4 pose dari kotamu, kirim satu tautan aktif 24 jam, dan biarkan pasanganmu melengkapi sisinya dengan peta perjalanan nyata.",
+    type: "website",
+    images: ["/samples/pose-1-full.jpg"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "seeyou babe photobooth",
+    description: "Two cities, one quiet strip — photobooth untuk pasangan jarak jauh.",
+    images: ["/samples/pose-1-full.jpg"],
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#F3E8E6",
+  themeColor: "#F6F5F2",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
       lang="id"
-      className={`${barlowCondensed.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
+      className={`${instrumentSerif.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
       <body>{children}</body>
     </html>

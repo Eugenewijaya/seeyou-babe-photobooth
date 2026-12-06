@@ -36,45 +36,45 @@ function getDiagnosisCopy(health: CameraHealthState): { title: string; subtitle:
   switch (health) {
     case "black_frame":
       return {
-        title: "Kamera nyala tapi layar masih gelap / hitam",
+        title: "Layar kamera terdeteksi gelap",
         subtitle:
-          "Biasanya karena kamera default HP/laptop lagi freeze, tertutup, atau nyangkut di kamera virtual. Coba 1 klik di bawah:",
+          "Kamera kadang tertahan pada perangkat virtual atau sedang freeze. Coba mulai ulang kamera, ganti lensa, atau unggah foto langsung dari galeri.",
       };
     case "permission_denied":
       return {
-        title: "Izin kamera belum diizinkan browser",
+        title: "Izin kamera belum diaktifkan",
         subtitle:
-          "Browser memblokir akses kamera. Klik ikon gembok / kamera di address bar → Izinkan Kamera, lalu klik Reset Kamera.",
+          "Ketuk ikon gembok atau pengaturan di address bar browser, izinkan akses kamera, lalu mulai ulang kamera di bawah.",
       };
     case "device_busy":
       return {
-        title: "Kamera sedang dipakai aplikasi lain",
+        title: "Kamera sedang digunakan aplikasi lain",
         subtitle:
-          "Tutup dulu aplikasi video call / kamera lain (Zoom, WA, IG, OBS), lalu klik Reset Kamera di bawah.",
+          "Tutup aplikasi panggilan video atau kamera lain yang sedang aktif, lalu tekan Mulai Ulang Kamera.",
       };
     case "no_camera":
       return {
-        title: "Perangkat kamera tidak terdeteksi",
+        title: "Kamera tidak ditemukan pada perangkat ini",
         subtitle:
-          "Kamu tetap bisa ikut photobooth couple dengan upload foto dari galeri atau pakai Studio Preview.",
+          "Kamu tetap dapat menyelesaikan sesi ini dengan mengunggah 1–4 foto dari galeri atau mencoba Mode Contoh.",
       };
     case "virtual_studio":
       return {
-        title: "Mode Studio Preview aktif",
+        title: "Mode Contoh aktif",
         subtitle:
-          "Mau pakai kamera aslimu atau upload foto dari galeri? Klik salah satu tombol di bawah ini.",
+          "Menampilkan potret contoh agar kamu bisa mencoba alur photobooth. Aktifkan kamera asli atau unggah fotomu kapan saja.",
       };
     case "initializing":
       return {
         title: "Menghubungkan ke kamera...",
         subtitle:
-          "Kalau lebih dari 3 detik masih hitam, tap tombol Reset Kamera atau Ganti Kamera di bawah ya.",
+          "Jika layar masih gelap lebih dari beberapa detik, gunakan tombol Mulai Ulang Kamera atau Ganti Lensa di bawah.",
       };
     default:
       return {
-        title: "Bantuan & Pengaturan Kamera",
+        title: "Pengaturan & Bantuan Kamera",
         subtitle:
-          "Kamera terasa gelap, buram, atau terbalik? Kamu bisa ganti kamera atau upload foto langsung dari galeri.",
+          "Ganti kamera depan/belakang, pilih perangkat lain, atau unggah foto dari galeri dengan filter yang sama.",
       };
   }
 }
@@ -106,19 +106,19 @@ export function CameraFixAssistant({
 
   const statusMeta =
     health === "live"
-      ? { dot: "is-green", label: `Kamera ${facingMode === "user" ? "Depan" : "Belakang"}` }
+      ? { dot: "is-green", label: facingMode === "user" ? "Kamera Depan" : "Kamera Belakang" }
       : health === "initializing"
-        ? { dot: "is-amber", label: "Menyalakan..." }
+        ? { dot: "is-amber", label: "Menghubungkan..." }
         : health === "virtual_studio"
-          ? { dot: "is-blue", label: "Studio Preview" }
-          : { dot: "is-red", label: "Kamera Hitam / Error" };
+          ? { dot: "is-blue", label: "Mode Contoh" }
+          : { dot: "is-red", label: "Perlu Bantuan Kamera" };
 
   const copy = getDiagnosisCopy(health);
 
   const handleRetry = async () => {
     setRetrying(true);
     try {
-      await onRetryCamera({ facingMode, deviceId: selectedDeviceId ?? undefined });
+      await onRetryCamera();
     } finally {
       setRetrying(false);
     }
@@ -152,148 +152,155 @@ export function CameraFixAssistant({
         onChange={(e) => void handleGalleryChange(e)}
       />
 
-      {/* Compact Mobile-Friendly Camera Quick Bar */}
       <div className="camera-quick-bar">
         <span className="camera-status-pill" data-testid="camera-status-pill">
           <span className={`cam-dot ${statusMeta.dot}`} aria-hidden="true" />
           <span>{statusMeta.label}</span>
         </span>
 
-        <button
-          type="button"
-          className="cam-mini-btn"
-          onClick={() => void handleFlip()}
-          disabled={retrying || busy}
-          title="Ganti kamera depan / belakang"
-          data-testid="btn-flip-camera"
-        >
-          🔄 Flip
-        </button>
+        <div className="camera-quick-actions">
+          <button
+            type="button"
+            className="cam-mini-btn"
+            onClick={() => void handleFlip()}
+            disabled={retrying || busy}
+            title="Ganti kamera depan / belakang"
+            data-testid="btn-flip-camera"
+          >
+            Balik
+          </button>
 
-        <button
-          type="button"
-          className="cam-mini-btn"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={busy}
-          title="Upload foto langsung dari galeri HP/komputer"
-          data-testid="btn-gallery-upload"
-        >
-          🖼️ Galeri
-        </button>
+          <button
+            type="button"
+            className="cam-mini-btn"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={busy}
+            title="Unggah foto dari galeri"
+            data-testid="btn-gallery-upload"
+          >
+            Galeri
+          </button>
 
-        <button
-          type="button"
-          className={`cam-mini-btn ${isProblem ? "is-alert" : ""}`}
-          onClick={onToggleOpen}
-          aria-expanded={isOpen}
-          data-testid="btn-camera-fix-toggle"
-        >
-          {isProblem ? "⚠️ Fix Hitam" : isOpen ? "✕ Tutup" : "🛠️ Fix"}
-        </button>
+          <button
+            type="button"
+            className={`cam-mini-btn ${isProblem ? "is-alert" : ""}`}
+            onClick={onToggleOpen}
+            aria-expanded={isOpen}
+            data-testid="btn-camera-fix-toggle"
+          >
+            {isProblem ? "Perbaiki" : isOpen ? "Tutup" : "Bantuan"}
+          </button>
+        </div>
       </div>
 
-      {/* Expandable / Auto-Triggered Camera Troubleshooter Card */}
       {isOpen && (
         <div
           className={`camera-fix-card animate-screen-enter ${isProblem ? "is-problem" : ""}`}
           role="region"
-          aria-label="Bantuan perbaikan kamera"
+          aria-label="Bantuan kamera"
           data-testid="camera-fix-panel"
         >
           <div className="camera-fix-header">
-            <span className="camera-fix-badge">{isProblem ? "⚠️ KAMERA BUTUH FIX" : "🛠️ BANTUAN KAMERA"}</span>
+            <span className="camera-fix-badge">
+              {isProblem ? "Pemulihan Kamera" : "Pengaturan Kamera"}
+            </span>
             <button
               type="button"
               className="camera-fix-close"
               onClick={onToggleOpen}
-              aria-label="Tutup bantuan kamera"
+              aria-label="Tutup panel kamera"
             >
-              ✕
+              ×
             </button>
           </div>
 
           <p className="camera-fix-title">{copy.title}</p>
-          <p className="camera-fix-desc">{copy.subtitle}</p>
-          {errorDetail && <p className="camera-fix-err">{errorDetail}</p>}
+          <p className="camera-fix-sub">{copy.subtitle}</p>
+          {errorDetail && <p className="camera-fix-tech">{errorDetail}</p>}
 
           <div className="camera-fix-actions">
             <button
               type="button"
-              className="cam-fix-primary"
+              className="pill-btn pill-btn-primary pill-btn-sm"
               onClick={() => void handleRetry()}
               disabled={retrying || busy}
-              data-testid="btn-reset-camera"
+              data-testid="btn-retry-camera"
             >
-              {retrying ? "Menyalakan ulang..." : "⚡ Reset & Nyalakan Kamera"}
+              {retrying ? "Menghubungkan ulang..." : "Mulai Ulang Kamera"}
             </button>
 
             <button
               type="button"
-              className="cam-fix-secondary"
+              className="pill-btn pill-btn-secondary pill-btn-sm"
               onClick={() => void handleFlip()}
               disabled={retrying || busy}
             >
-              📷 Ganti Kamera ({facingMode === "user" ? "Belakang" : "Depan"})
+              Ganti ke Kamera {facingMode === "user" ? "Belakang" : "Depan"}
             </button>
 
             <button
               type="button"
-              className="cam-fix-secondary"
+              className="pill-btn pill-btn-secondary pill-btn-sm"
               onClick={() => fileInputRef.current?.click()}
               disabled={busy}
             >
-              🖼️ Upload 1–4 Foto dari Galeri
+              Unggah 1–4 Foto dari Galeri
             </button>
           </div>
 
           {devices.length > 1 && (
             <div className="camera-device-picker">
-              <label htmlFor="camera-device-select" className="field-label">
-                Pilih Lensa / Perangkat Kamera ({devices.length} terdeteksi)
+              <label htmlFor="camera-device-select" className="camera-device-label">
+                Pilih perangkat kamera:
               </label>
               <select
                 id="camera-device-select"
-                className="editorial-select"
+                className="calm-select"
                 value={selectedDeviceId ?? ""}
-                onChange={(e) => void onSelectDevice(e.target.value)}
-                disabled={retrying || busy}
+                onChange={(e) => {
+                  if (e.target.value) void onSelectDevice(e.target.value);
+                }}
               >
-                <option value="">Otomatis (Default)</option>
                 {devices.map((d, idx) => (
                   <option key={d.deviceId} value={d.deviceId}>
-                    {d.label || `Kamera #${idx + 1}`}
+                    {d.label || `Kamera ${idx + 1}`}
                   </option>
                 ))}
               </select>
             </div>
           )}
 
-          <div className="camera-fix-footer-links">
+          <div className="camera-fix-footer">
             <button
               type="button"
               className="text-link-btn"
               onClick={() => setShowBrowserGuide((v) => !v)}
             >
-              {showBrowserGuide ? "Sembunyikan panduan izin" : "📖 Panduan buka izin Safari / Chrome"}
+              {showBrowserGuide ? "Sembunyikan panduan browser" : "Panduan izin Safari & Chrome"}
             </button>
-            <button type="button" className="text-link-btn" onClick={onUseStudioPreview}>
-              ✨ Pakai Studio Preview
+            <button
+              type="button"
+              className="text-link-btn"
+              onClick={() => {
+                onUseStudioPreview();
+                onToggleOpen();
+              }}
+              data-testid="btn-use-studio-preview"
+            >
+              Pakai Mode Contoh
             </button>
           </div>
 
           {showBrowserGuide && (
             <ol className="camera-guide-list">
               <li>
-                <strong>iPhone Safari:</strong> Tap ikon <code>AA</code> / pengaturan di kiri address bar →{" "}
-                <strong>Pengaturan Situs Web</strong> → Kamera → <strong>Izinkan</strong> → tap Reset Kamera.
+                <strong>iPhone (Safari):</strong> Ketuk ikon <code>aA</code> / gembok di address bar → <em>Pengaturan Situs Web</em> → <em>Kamera: Izinkan</em>, lalu muat ulang halaman.
               </li>
               <li>
-                <strong>Android Chrome:</strong> Tap ikon <strong>pengaturan/gembok</strong> di kiri URL →{" "}
-                <strong>Izin (Permissions)</strong> → aktifkan <strong>Kamera</strong> → tap Reset Kamera.
+                <strong>Android (Chrome):</strong> Ketuk ikon pengaturan di kiri alamat web → <em>Izin</em> → aktifkan <em>Kamera</em>.
               </li>
               <li>
-                <strong>Dari Instagram / TikTok / WA:</strong> Tap menu <code>•••</code> pojok kanan atas → pilih{" "}
-                <strong>Buka di Chrome / Safari</strong> agar kamera tidak diblokir webview.
+                <strong>Dibuka dari Instagram / TikTok / WA:</strong> Ketuk menu titik tiga (⋮) di pojok kanan atas lalu pilih <em>Buka di Safari / Chrome</em> agar kamera berjalan stabil.
               </li>
             </ol>
           )}

@@ -1,40 +1,42 @@
 export const BRAND = {
   appName: "seeyou babe photobooth",
   slug: "seeyou-babe-photobooth",
-  wordmark: "seeyou babe photobooth",
+  wordmark: "seeyou babe",
   shortMark: "seeyou babe",
   creditHandle: "@epidoey",
   creditUrl: "https://instagram.com/epidoey",
-  headlineLines: ["4 POSES", "1 SONG", "2 CITIES"] as const,
+  headlineLines: ["Dua kota,", "satu bingkai", "yang tenang."] as const,
   landingDescription:
-    "Foto 4 pose bagian kirimu mengikuti irama lagu, atur lokasimu, lalu kirim 1 link ke pasanganmu. Mereka melengkapi sisi kanan dari kotanya — lengkap dengan peta penerbangan pesawat, jarak kilometer, dan ekspor video IG Story bergerak.",
+    "Ambil empat pose dari kotamu, kirim satu tautan, dan biarkan pasanganmu melengkapi sisinya — lengkap dengan peta perjalanan nyata, waktu lokal dua kota, dan lagu pilihan kalian.",
   howItWorks: [
     {
       step: "01",
-      title: "Set lokasi & ambil 4 pose",
-      detail: "Izinkan GPS (level kota) atau pilih kotamu manual, lalu jepret 4 pose di sisi kiri.",
+      title: "Ambil empat pose",
+      detail:
+        "Tentukan kotamu, pilih filter film serta lagu yang menemani, lalu ambil empat pose di sisi kiri bingkai.",
     },
     {
       step: "02",
-      title: "Kirim link aktif 24 jam",
-      detail: "Link undangan aktif 1 hari (24 jam). Jika lewat dan belum diisi, sesi otomatis dihapus.",
+      title: "Kirim satu tautan",
+      detail:
+        "Tautan undangan aktif selama 24 jam. Pasanganmu akan melihat empat posemu dan melengkapi sisi kanan dari kotanya.",
     },
     {
       step: "03",
-      title: "Cetak & ekspor video IG Story",
+      title: "Simpan strip & video peta",
       detail:
-        "Video pesawat + peta jarak km & kolase di-generate langsung di HP/browsermu (tidak membebani storage). Foto tersimpan aman 7 hari lalu terhapus otomatis.",
+        "Unduh strip 2×4 atau video perjalanan peta nyata langsung dari perangkatmu. Foto terhapus otomatis setelah 7 hari.",
     },
   ] as const,
-  shareHeadlineLines: ["YOUR HALF", "IS READY"] as const,
+  shareHeadlineLines: ["Bagianmu", "sudah siap."] as const,
   shareDescription:
-    "Kirim link ini ke pasanganmu dalam 24 jam. Mereka akan melihat 4 pose kirimu, menetapkan lokasinya, lalu melengkapi sisi kanan pada beat lagu yang sama.",
-  partnerBHeadlineLines: ["YOUR HALF", "IS WAITING"] as const,
+    "Bagikan tautan ini kepada pasanganmu dalam 24 jam. Mereka akan melengkapi sisi kanan dari kotanya.",
+  partnerBHeadlineLines: ["Setengah bingkai", "menunggumu."] as const,
   partnerBDescription:
-    "Pasanganmu sudah mengambil 4 pose di sisi kiri. Tetapkan lokasimu untuk menghitung jarak kilometer kalian, lalu selesaikan 4 pose kanan.",
-  finalHeadlineLines: ["TWO CITIES,", "ONE FRAME"] as const,
+    "Pasanganmu telah menyelesaikan sisi kiri. Tetapkan kotamu untuk menghitung jarak perjalanan kalian, lalu ambil empat pose kanan.",
+  finalHeadlineLines: ["Dua kota,", "satu bingkai."] as const,
   privacyNotice:
-    "Link undangan aktif 24 jam · Hasil foto tersimpan 7 hari lalu dihapus otomatis · Video IG Story di-generate di perangkatmu.",
+    "Tautan aktif 24 jam · Foto tersimpan aman 7 hari lalu terhapus otomatis · Video diproses di perangkatmu.",
 } as const;
 
 export type StripPaperTheme = "rosy-paper" | "classic-white" | "charcoal-film";
@@ -51,23 +53,23 @@ export const STRIP_THEMES: Record<
 > = {
   "rosy-paper": {
     id: "rosy-paper",
-    label: "Editorial Paper",
-    paperBg: "#FAF8F7",
-    footerColor: "#7A6E6C",
-    slotBg: "#1A1818",
+    label: "Warm Paper",
+    paperBg: "#F9F7F4",
+    footerColor: "#78716C",
+    slotBg: "#E7E5E0",
   },
   "classic-white": {
     id: "classic-white",
-    label: "Pure Matte",
+    label: "Pure White",
     paperBg: "#FFFFFF",
-    footerColor: "#6B6563",
-    slotBg: "#171616",
+    footerColor: "#71717A",
+    slotBg: "#EAEAE6",
   },
   "charcoal-film": {
     id: "charcoal-film",
-    label: "Darkroom Film",
-    paperBg: "#1E1C1C",
-    footerColor: "#B3A9A7",
-    slotBg: "#111010",
+    label: "35mm Darkroom",
+    paperBg: "#18181B",
+    footerColor: "#A1A1AA",
+    slotBg: "#27272A",
   },
 };

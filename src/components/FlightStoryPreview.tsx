@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { RealMusicTrack } from "@/app/api/music/search/route";
 import type { StripPaperTheme } from "@/config/brand";
-import { TRACKS, type TrackManifest, getTrackById } from "@/config/tracks";
-import { PlaneIcon, PlayIcon } from "@/components/Icons";
+import type { TrackManifest } from "@/config/tracks";
+import { MusicSearchPicker } from "@/components/MusicSearchPicker";
 import {
   type GeoPoint,
   type TravelVehicle,
@@ -25,6 +26,7 @@ interface FlightStoryPreviewProps {
   rightUrls: readonly string[];
   stripTheme: StripPaperTheme;
   track: TrackManifest;
+  initialRealTrack?: RealMusicTrack | null;
   cityA?: string;
   pointA?: GeoPoint;
   cityB?: string;
@@ -34,16 +36,17 @@ interface FlightStoryPreviewProps {
 }
 
 const VEHICLE_OPTIONS: readonly { id: TravelVehicle; label: string }[] = [
-  { id: "plane", label: "✈ Pesawat" },
-  { id: "car", label: "🚗 Mobil Bucin" },
-  { id: "scooter", label: "🛵 Motor Bucin" },
+  { id: "plane", label: "Pesawat" },
+  { id: "car", label: "Mobil" },
+  { id: "scooter", label: "Motor" },
 ];
 
 export function FlightStoryPreview({
   leftUrls,
   rightUrls,
   stripTheme,
-  track: initialTrack,
+  track,
+  initialRealTrack = null,
   cityA,
   pointA,
   cityB,
@@ -60,34 +63,34 @@ export function FlightStoryPreview({
   const [vehicle, setVehicle] = useState<TravelVehicle>(() =>
     recommendVehicleForDistance(initialDistanceKm),
   );
-  const [selectedTrackId, setSelectedTrackId] = useState<string>(initialTrack.id);
+  const [realTrack, setRealTrack] = useState<RealMusicTrack | null>(initialRealTrack);
   const [customAudioFile, setCustomAudioFile] = useState<File | null>(null);
+  const [showMusicDrawer, setShowMusicDrawer] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const assetsRef = useRef<LoadedStoryAssets | null>(null);
   const rafRef = useRef<number | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const startRef = useRef<number>(0);
 
   const [ready, setReady] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportPct, setExportPct] = useState(0);
-  const [exportMsg, setExportMsg] = useState<string | null>(null);
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
 
-  const activeTrack = useMemo(() => getTrackById(selectedTrackId), [selectedTrackId]);
   const spec = VIDEO_FORMAT_SPECS[format];
 
   const startLoop = useCallback(() => {
-    const canvas = canvasRef.current;
-    const assets = assetsRef.current;
-    if (!canvas || !assets) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    const startMs = performance.now();
+    startRef.current = performance.now();
 
     const tick = (now: number) => {
-      const elapsedSec = ((now - startMs) / 1000) % (STORY_VIDEO_DURATION_SEC + 0.6);
+      const canvas = canvasRef.current;
+      const assets = assetsRef.current;
+      if (!canvas || !assets) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const elapsedSec = ((now - startRef.current) / 1000) % (STORY_VIDEO_DURATION_SEC + 0.8);
       drawAnimatedStoryFrame(
         ctx,
         canvas.width,
@@ -107,9 +110,12 @@ export function FlightStoryPreview({
       leftUrls,
       rightUrls,
       stripTheme,
-      track: activeTrack,
+      track,
       format,
       vehicle,
+      realTrackTitle: realTrack?.title ?? null,
+      realTrackArtist: realTrack?.artist ?? null,
+      realTrackPreviewUrl: realTrack?.previewPath ?? null,
       cityA,
       pointA,
       cityB,
@@ -134,7 +140,8 @@ export function FlightStoryPreview({
     leftUrls,
     rightUrls,
     stripTheme,
-    activeTrack,
+    track,
+    realTrack,
     format,
     vehicle,
     cityA,
@@ -146,175 +153,148 @@ export function FlightStoryPreview({
   ]);
 
   const handleExportVideo = async () => {
+    if (exporting) return;
     setExporting(true);
     setExportPct(0);
-    setExportMsg(`Generating 10s ${spec.shortLabel} video on your device...`);
+    setExportStatus("Menyiapkan peta nyata & audio studio...");
     try {
-      const { filename } = await exportAnimatedStoryVideo(
+      const prefix = `seeyou-babe-${boothId ?? "story"}`;
+      const result = await exportAnimatedStoryVideo(
         {
           leftUrls,
           rightUrls,
           stripTheme,
-          track: activeTrack,
+          track,
           format,
           vehicle,
           customAudioFile,
+          realTrackTitle: realTrack?.title ?? null,
+          realTrackArtist: realTrack?.artist ?? null,
+          realTrackPreviewUrl: realTrack?.previewPath ?? null,
           cityA,
           pointA,
           cityB,
           pointB,
           createdAt,
         },
-        `seeyou-babe-${boothId ?? "ldr"}`,
-        (pct) => setExportPct(pct),
+        prefix,
+        (pct) => {
+          setExportPct(pct);
+          setExportStatus(`Merender video (${pct}%)...`);
+        },
       );
-      setExportMsg(`Video saved (${filename}) ✓`);
+      setExportStatus(`Tersimpan: ${result.filename}`);
     } catch (err) {
-      setExportMsg(err instanceof Error ? err.message : "Could not generate video");
+      setExportStatus(err instanceof Error ? err.message : "Gagal mengekspor video.");
     } finally {
       setExporting(false);
     }
   };
 
   return (
-    <div
-      className={`flight-preview-card ${format === "4:3" ? "is-wide" : ""}`}
-      data-testid="flight-story-preview"
-    >
-      {/* Format Ratio Switcher (9:16 IG Story / 4:3 Landscape / 3:4 Feed) */}
-      <div className="video-chip-bar" role="group" aria-label="Video aspect ratio">
-        {(["9:16", "4:3", "3:4"] as const).map((fmt) => (
-          <button
-            key={fmt}
-            type="button"
-            className={`mini-toggle-chip ${format === fmt ? "is-active" : ""}`}
-            onClick={() => setFormat(fmt)}
-            disabled={exporting}
-            data-testid={`format-btn-${fmt.replace(":", "x")}`}
-          >
-            {VIDEO_FORMAT_SPECS[fmt].shortLabel}
-          </button>
-        ))}
-      </div>
-
-      {/* Cute Lovestruck Vehicle Switcher (Plane / Cute Car / Cute Scooter) */}
-      <div className="video-chip-bar" role="group" aria-label="Travel vehicle animation">
-        {VEHICLE_OPTIONS.map((v) => (
-          <button
-            key={v.id}
-            type="button"
-            className={`mini-toggle-chip ${vehicle === v.id ? "is-active" : ""}`}
-            onClick={() => setVehicle(v.id)}
-            disabled={exporting}
-            data-testid={`vehicle-btn-${v.id}`}
-          >
-            {v.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Song Vibe + Kinetic Lyric Motion Style Picker + Optional Own Audio File */}
-      <div className="video-song-picker">
-        <label htmlFor="story-song-select" className="field-label" style={{ marginBottom: "0.2rem" }}>
-          Lagu &amp; Kinetic Lyric Motion ({activeTrack.motionLabel})
-        </label>
-        <select
-          id="story-song-select"
-          className="editorial-select"
-          value={selectedTrackId}
-          onChange={(e) => setSelectedTrackId(e.target.value)}
-          disabled={exporting}
-          data-testid="story-song-select"
-        >
-          {TRACKS.filter((t) => !t.silent).map((t) => (
-            <option key={t.id} value={t.id}>
-              ♪ {t.title} — {t.vibeTag} ({t.motionLabel})
-            </option>
-          ))}
-        </select>
-
-        <div className="custom-audio-row">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="audio/mpeg,audio/mp4,audio/wav,audio/x-m4a,audio/*"
-            style={{ display: "none" }}
-            onChange={(e) => setCustomAudioFile(e.target.files?.[0] ?? null)}
-          />
-          <button
-            type="button"
-            className="text-link-btn"
-            style={{ fontSize: "0.72rem" }}
-            onClick={() => fileInputRef.current?.click()}
-            disabled={exporting}
-          >
-            {customAudioFile
-              ? `♪ Lagu lokal: ${customAudioFile.name} (ganti)`
-              : "+ Pakai file lagu dari HP/laptopmu sendiri (MP3/M4A — lokal, tidak diupload)"}
-          </button>
-          {customAudioFile && (
+    <div className="story-preview-shell">
+      <div className="story-control-bar" aria-label="Pengaturan video perjalanan">
+        <div className="story-segmented" role="group" aria-label="Rasio video">
+          {(["9:16", "3:4"] as const).map((fmt) => (
             <button
+              key={fmt}
               type="button"
-              className="text-link-btn"
-              style={{ fontSize: "0.7rem", color: "#C86D73" }}
-              onClick={() => setCustomAudioFile(null)}
+              className={`seg-btn ${format === fmt ? "is-active" : ""}`}
+              onClick={() => setFormat(fmt)}
+              data-testid={`btn-ratio-${fmt.replace(":", "x")}`}
             >
-              Reset
+              {VIDEO_FORMAT_SPECS[fmt].shortLabel}
             </button>
-          )}
+          ))}
+        </div>
+
+        <div className="story-segmented" role="group" aria-label="Moda perjalanan">
+          {VEHICLE_OPTIONS.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              className={`seg-btn ${vehicle === v.id ? "is-active" : ""}`}
+              onClick={() => setVehicle(v.id)}
+              data-testid={`btn-vehicle-${v.id}`}
+            >
+              {v.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Live Animated Canvas Stage */}
-      <div
-        className={`flight-canvas-wrap ${format === "4:3" ? "ratio-4x3" : format === "3:4" ? "ratio-3x4" : "ratio-9x16"}`}
-      >
+      <div className={`story-preview-frame ${format === "3:4" ? "is-feed-34" : ""}`}>
         <canvas
           ref={canvasRef}
           width={spec.width}
           height={spec.height}
-          className="flight-preview-canvas"
-          aria-label="Animated couple story video preview with cute vehicle map, kinetic lyrics, and 2x4 collage"
+          className="story-preview-canvas"
+          aria-label="Pratinjau video peta perjalanan nyata"
+          data-testid="story-video-canvas"
         />
         {!ready && (
-          <div className="flight-loading-overlay editorial-mono">LOADING VIDEO STUDIO...</div>
+          <div className="story-preview-loading">
+            <span>Memuat ubin peta nyata...</span>
+          </div>
         )}
       </div>
 
-      <div className="flight-preview-controls">
+      <div className="story-audio-row">
+        <span className="story-audio-meta">
+          Lagu: <strong>{customAudioFile ? customAudioFile.name : realTrack ? `${realTrack.title} — ${realTrack.artist}` : track.title}</strong>
+        </span>
+        <div className="story-audio-actions">
+          <button
+            type="button"
+            className="text-link-btn"
+            onClick={() => setShowMusicDrawer((v) => !v)}
+          >
+            {showMusicDrawer ? "Tutup lagu" : "Ganti lagu"}
+          </button>
+          <button type="button" className="text-link-btn" onClick={startLoop}>
+            Putar ulang
+          </button>
+        </div>
+      </div>
+
+      {showMusicDrawer && (
+        <div className="story-music-drawer animate-screen-enter">
+          <MusicSearchPicker
+            selectedTrack={realTrack}
+            onSelectTrack={(t) => {
+              setRealTrack(t);
+              setCustomAudioFile(null);
+            }}
+            compact
+          />
+          <label className="audio-upload-link">
+            <span>Atau pilih file audio MP3/M4A dari perangkatmu</span>
+            <input
+              type="file"
+              accept="audio/*"
+              style={{ display: "none" }}
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                if (file) setCustomAudioFile(file);
+              }}
+            />
+          </label>
+        </div>
+      )}
+
+      <div className="story-preview-actions">
         <button
           type="button"
-          className="pill-btn pill-btn-primary"
-          style={{ width: "100%" }}
+          className="pill-btn pill-btn-primary pill-btn-mobile-full"
           onClick={() => void handleExportVideo()}
-          disabled={!ready || exporting}
+          disabled={exporting || !ready}
           data-testid="btn-export-story-video"
         >
-          <PlaneIcon size={14} />
-          <span>
-            {exporting
-              ? `GENERATING ${spec.shortLabel} ${exportPct}%...`
-              : `EXPORT VIDEO (${spec.shortLabel})`}
-          </span>
+          {exporting ? `Merender (${exportPct}%)...` : `Ekspor Video (${spec.shortLabel})`}
         </button>
-
-        <button
-          type="button"
-          className="pill-btn pill-btn-subtle"
-          style={{ width: "100%" }}
-          onClick={startLoop}
-          disabled={!ready}
-        >
-          <PlayIcon size={11} />
-          <span>REPLAY ANIMATION</span>
-        </button>
-
-        {exportMsg && (
-          <p className="editorial-mono" style={{ fontSize: "0.72rem", color: "var(--ink-body)", margin: 0 }}>
-            {exportMsg}
-          </p>
-        )}
       </div>
+
+      {exportStatus && <p className="field-hint" style={{ textAlign: "center" }}>{exportStatus}</p>}
     </div>
   );
 }

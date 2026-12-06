@@ -3,42 +3,41 @@
 import { CAMERA_FILTERS, type CameraFilterId } from "@/config/filters";
 
 interface CameraFilterBarProps {
-  value: CameraFilterId;
-  onChange: (filterId: CameraFilterId) => void;
+  activeFilter: CameraFilterId;
+  onSelect: (filterId: CameraFilterId) => void;
   disabled?: boolean;
 }
 
-export function CameraFilterBar({ value, onChange, disabled = false }: CameraFilterBarProps) {
+export function CameraFilterBar({ activeFilter, onSelect, disabled }: CameraFilterBarProps) {
+  const current = CAMERA_FILTERS.find((f) => f.id === activeFilter) ?? CAMERA_FILTERS[0];
+
   return (
-    <div className="filter-bar-wrap" aria-label="Pilih filter kamera" data-testid="camera-filter-bar">
+    <div className="filter-bar-card" aria-label="Pilihan filter film">
       <div className="filter-bar-head">
-        <span className="filter-bar-label">🎨 FILTER KAMERA</span>
-        <span className="filter-bar-active">
-          {CAMERA_FILTERS.find((f) => f.id === value)?.name ?? "Kodak Film"}
-        </span>
+        <span className="filter-bar-title">Filter Film</span>
+        <span className="filter-bar-active-name">{current.name}</span>
       </div>
-      <div className="filter-chip-scroll" role="radiogroup" aria-label="Filter kamera">
+
+      <div className="filter-chip-scroller" role="radiogroup" aria-label="Pilih filter kamera">
         {CAMERA_FILTERS.map((preset) => {
-          const active = preset.id === value;
+          const selected = preset.id === activeFilter;
           return (
             <button
               key={preset.id}
               type="button"
               role="radio"
-              aria-checked={active}
-              className={`filter-chip ${active ? "is-active" : ""}`}
-              onClick={() => onChange(preset.id)}
+              aria-checked={selected}
               disabled={disabled}
+              className={`filter-chip-btn ${selected ? "is-selected" : ""}`}
+              onClick={() => onSelect(preset.id)}
               data-testid={`filter-chip-${preset.id}`}
             >
               <span
-                className="filter-swatch"
+                className="filter-chip-swatch"
                 style={{ background: preset.swatch }}
                 aria-hidden="true"
-              >
-                {preset.badge}
-              </span>
-              <span>{preset.shortLabel}</span>
+              />
+              <span className="filter-chip-label">{preset.shortLabel}</span>
             </button>
           );
         })}

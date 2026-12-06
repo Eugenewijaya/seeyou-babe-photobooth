@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { RealMusicTrack } from "@/app/api/music/search/route";
 import { BRAND, STRIP_THEMES, type StripPaperTheme } from "@/config/brand";
 import { type CameraFilterId, DEFAULT_FILTER_ID } from "@/config/filters";
-import { DEFAULT_TRACK_ID, TRACKS, getTrackById } from "@/config/tracks";
+import { DEFAULT_TRACK_ID, getTrackById } from "@/config/tracks";
 import { CameraFilterBar } from "@/components/CameraFilterBar";
 import {
   CameraFixAssistant,
@@ -12,16 +13,9 @@ import {
   type VideoDeviceOption,
 } from "@/components/CameraFixAssistant";
 import { FlightStoryPreview } from "@/components/FlightStoryPreview";
-import {
-  HeartMini,
-  PlaneIcon,
-  PlayIcon,
-  SlidersIcon,
-  SoundOffIcon,
-  SoundOnIcon,
-  StarMark,
-} from "@/components/Icons";
+import { SoundOffIcon, SoundOnIcon } from "@/components/Icons";
 import { LocationPicker, type SelectedLocation } from "@/components/LocationPicker";
+import { MusicSearchPicker } from "@/components/MusicSearchPicker";
 import { type ActiveCellTarget, Photostrip } from "@/components/Photostrip";
 import { PrinterSlot } from "@/components/PrinterSlot";
 import { boothAudio } from "@/lib/audio-engine";
@@ -56,7 +50,7 @@ type ScreenPhase =
   | "FINAL_RESULT";
 
 interface PhotoboothAppProps {
-  initialBoothId?: string;
+  initialBoothId?: string | null;
 }
 
 const OWNER_SECRET_PREFIX = "seeyou_babe_owner_";
@@ -123,8 +117,9 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
   const [boothError, setBoothError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Customization, camera filter, track & city-level GPS/manual location state
+  // Customization, camera filter, real track & city-level GPS/manual location state
   const [trackId, setTrackId] = useState<string>(DEFAULT_TRACK_ID);
+  const [selectedRealTrack, setSelectedRealTrack] = useState<RealMusicTrack | null>(null);
   const [stripTheme, setStripTheme] = useState<StripPaperTheme>("rosy-paper");
   const [filterId, setFilterId] = useState<CameraFilterId>(DEFAULT_FILTER_ID);
   const [locA, setLocA] = useState<SelectedLocation>({
@@ -134,7 +129,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
   });
   const [locB, setLocB] = useState<SelectedLocation>({
     city: "",
-    point: undefined,
+    point: null,
     source: "manual",
   });
   const [showCustomize, setShowCustomize] = useState<boolean>(false);
@@ -508,7 +503,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
             point:
               typeof loaded.latA === "number" && typeof loaded.lngA === "number"
                 ? { lat: loaded.latA, lng: loaded.lngA }
-                : undefined,
+                : null,
             source: "manual",
           });
         }
@@ -518,7 +513,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
             point:
               typeof loaded.latB === "number" && typeof loaded.lngB === "number"
                 ? { lat: loaded.latB, lng: loaded.lngB }
-                : undefined,
+                : null,
             source: "manual",
           });
         }
@@ -1012,8 +1007,8 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
     setActionError(null);
     setBoothError(null);
     setPhase("LANDING");
-    if (typeof window !== "undefined" && window.location.search) {
-      window.history.replaceState({}, "", "/");
+    if (typeof window !== "undefined") {
+      window.history.replaceState({}, "", "/booth");
     }
     void ensureCameraReady();
   };
@@ -1045,7 +1040,6 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
     return capturedB.map((f) => f?.dataUrl ?? null);
   }, [phase, booth, capturedB]);
 
-  // Partner B ALSO gets a live camera preview right on PARTNER_B_INTRO (Row 0 Right)!
   const activeCell: ActiveCellTarget | null = useMemo(() => {
     if (phase === "LANDING") return { row: 0, side: "left" };
     if (phase === "CAPTURE_A") return { row: activeRow, side: "left" };
@@ -1059,9 +1053,15 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
   const activePartnerWho: "A" | "B" =
     phase === "PARTNER_B_INTRO" || phase === "CAPTURE_B" ? "B" : "A";
 
+  const whatsappShareHref = useMemo(() => {
+    if (!shareUrl) return "";
+    const msg = `Aku baru saja mengambil 4 pose photobooth kita dari ${resolvedGeo.cityA}. Lengkapi sisi kananmu di sini ya (tautan aktif 24 jam): ${shareUrl}`;
+    return `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  }, [shareUrl, resolvedGeo.cityA]);
+
   return (
-    <main className="booth-page">
-      {/* Persistent Master Camera Decoder — NEVER unmounts across pose rows or phases! */}
+    <main className="studio-page">
+      {/* Persistent Master Camera Decoder — never unmounts across pose rows or phases */}
       <video
         ref={liveVideoRef}
         autoPlay
@@ -1088,86 +1088,55 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
         aria-hidden="true"
       />
 
-      {/* Milo-Doodle × iOS Webcore Floating Pill Top Navigation */}
-      <header className="doodle-navbar">
-        <div className="doodle-nav-left">
-          <button
-            type="button"
-            className="doodle-brand-pill"
-            onClick={resetToFreshLanding}
-            aria-label="seeyou babe photobooth home"
-          >
-            <span className="doodle-brand-badge">★</span>
+      {/* Minimal Translucent Studio Top Navigation */}
+      <header className="glass-topbar">
+        <div className="glass-topbar-inner">
+          <Link href="/" className="brand-wordmark" aria-label="Kembali ke beranda seeyou babe">
+            <span className="brand-dot" aria-hidden="true" />
             <span>{BRAND.wordmark}</span>
-          </button>
-          <span className="ios-focus-pill" aria-hidden="true">
-            <span className="ios-focus-heart">♥</span>
-            <span>LDR Mode · On</span>
-          </span>
-        </div>
-
-        <div className="doodle-nav-right">
-          <Link
-            href="/promo"
-            className="nav-chip-btn"
-            style={{ textDecoration: "none" }}
-            data-testid="link-promo-film"
-          >
-            <PlayIcon size={10} />
-            <span>30s Promo</span>
           </Link>
-          <button
-            type="button"
-            className="nav-chip-btn nav-sound-btn"
-            onClick={toggleMute}
-            aria-label={muted ? "Unmute sound" : "Mute sound"}
-          >
-            {muted ? <SoundOffIcon /> : <SoundOnIcon />}
-            <span className="nav-sound-label">{muted ? "Mute" : "Sound"}</span>
-          </button>
+
+          <div className="studio-nav-actions">
+            <Link href="/" className="topbar-link">
+              Beranda
+            </Link>
+            <Link href="/promo" className="topbar-link" data-testid="link-promo-film">
+              Promo
+            </Link>
+            <button
+              type="button"
+              className="nav-icon-btn"
+              onClick={toggleMute}
+              aria-label={muted ? "Aktifkan suara" : "Matikan suara"}
+            >
+              {muted ? <SoundOffIcon /> : <SoundOnIcon />}
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Playful Milo-Doodle Angled Ink Ribbon (Landing Only) */}
-      {phase === "LANDING" && (
-        <div className="doodle-ribbon-wrap" aria-hidden="true">
-          <div className="doodle-ribbon">
-            <span>4 POSE SERU</span>
-            <span className="ribbon-star">✦</span>
-            <span>6 FILTER KAMERA</span>
-            <span className="ribbon-star">✦</span>
-            <span>PETA GOOGLE MAPS BUCIN</span>
-            <span className="ribbon-star">✦</span>
-            <span>LINK 24 JAM</span>
-            <span className="ribbon-star">✦</span>
-            <span>VIDEO IG STORY</span>
-          </div>
-        </div>
-      )}
-
-      {/* In-App Browser Camera Guard */}
+      {/* In-App Browser Camera Notice */}
       {envCheck.isInAppWebView && !envCheck.supportsCamera && (
-        <div className="notice-banner" role="alert">
+        <div className="calm-banner" role="alert">
           <span>
-            <strong>{envCheck.inAppHost} browser</strong> sering memblokir kamera. Buka link di
-            Safari/Chrome atau pakai tombol <strong>Galeri</strong> di bawah photostrip ya!
+            Browser bawaan <strong>{envCheck.inAppHost}</strong> sering membatasi kamera. Buka tautan ini di Safari atau Chrome, atau gunakan tombol <strong>Galeri</strong> di bawah bingkai.
           </span>
           <button
             type="button"
-            className="pill-btn pill-btn-subtle"
+            className="cam-mini-btn"
             onClick={() => void navigator.clipboard?.writeText(window.location.href)}
           >
-            Salin Link
+            Salin Tautan
           </button>
         </div>
       )}
 
       {actionError && (
-        <div className="notice-banner is-error" role="alert">
+        <div className="calm-banner is-error" role="alert">
           <span>{actionError}</span>
           <button
             type="button"
-            className="pill-btn pill-btn-subtle"
+            className="cam-mini-btn"
             onClick={() => setActionError(null)}
           >
             Tutup
@@ -1177,121 +1146,38 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
 
       {/* LOADING EXISTING BOOTH */}
       {phase === "LOADING_BOOTH" && (
-        <div className="booth-col-center animate-screen-enter" style={{ gap: "0.75rem", padding: "3rem 0" }}>
-          <StarMark size={30} />
-          <p className="editorial-mono" style={{ fontSize: "0.85rem", color: "var(--ink-taupe)" }}>
-            MEMBUKA SEEYOU BABE PHOTOBOOTH...
-          </p>
+        <div className="studio-centered animate-screen-enter">
+          <div className="calm-loading-ring" aria-hidden="true" />
+          <p className="field-hint">Memuat sesi photobooth...</p>
         </div>
       )}
 
-      {/* EXPIRED (24H INVITE OR 7D STORAGE) / NOT FOUND */}
+      {/* EXPIRED OR NOT FOUND */}
       {phase === "BOOTH_ERROR" && (
-        <div
-          className="doodle-card animate-screen-enter"
-          style={{ gap: "1rem", textAlign: "center", maxWidth: "430px", alignItems: "center" }}
-        >
-          <StarMark size={28} />
-          <h1 className="editorial-headline">SESI SUDAH BERAKHIR</h1>
-          <p className="editorial-subcopy">
-            {boothError ??
-              "Link sesi ini sudah melewati batas aktif 24 jam atau masa simpan 7 hari sehingga otomatis dihapus."}
-          </p>
-          <button
-            type="button"
-            className="pill-btn pill-btn-primary"
-            onClick={resetToFreshLanding}
-          >
-            BUAT SESI BARU <HeartMini />
-          </button>
+        <div className="studio-centered animate-screen-enter">
+          <div className="calm-panel" style={{ maxWidth: 420, textAlign: "center", alignItems: "center" }}>
+            <span className="section-eyebrow">Sesi berakhir</span>
+            <h1 className="studio-serif-title">Tautan ini sudah tidak aktif.</h1>
+            <p className="studio-subcopy">
+              {boothError ??
+                "Tautan undangan berlaku 24 jam dan hasil foto terhapus otomatis setelah 7 hari."}
+            </p>
+            <button
+              type="button"
+              className="pill-btn pill-btn-primary"
+              onClick={resetToFreshLanding}
+            >
+              Buat Sesi Baru
+            </button>
+          </div>
         </div>
       )}
 
-      {/* SCREEN 1: LANDING */}
+      {/* SCREEN 1: PARTNER A STUDIO SETUP */}
       {phase === "LANDING" && (
-        <section className="booth-grid is-landing-grid animate-screen-enter" aria-label="Photobooth landing">
-          {/* Left Column: Milo-Doodle Hero + Location Picker + Primary CTA */}
-          <div className="booth-col-left">
-            <span className="doodle-eyebrow">✦ VIRTUAL LDR PHOTOBOOTH</span>
-            <h1 className="editorial-headline">
-              <span style={{ display: "block" }}>4 POSES · 1 SONG</span>
-              <span className="headline-pill-highlight">2 CITIES ♥</span>
-            </h1>
-            <p className="editorial-subcopy">{BRAND.landingDescription}</p>
-
-            {/* Location Permission (GPS) + Manual City Picker */}
-            <LocationPicker
-              idPrefix="partner-a"
-              label="Lokasimu (Peta Google Maps & KM)"
-              placeholder="Ketik / pilih kotamu (mis. Jakarta)"
-              value={locA}
-              onChange={setLocA}
-            />
-
-            <div className="landing-cta-row">
-              <button
-                type="button"
-                className="pill-btn pill-btn-primary pill-btn-mobile-full"
-                onClick={() => void runCaptureSequence("A")}
-                disabled={savingToServer}
-                data-testid="btn-start-a"
-              >
-                MULAI FOTO <HeartMini />
-              </button>
-              <button
-                type="button"
-                className="pill-btn pill-btn-subtle"
-                onClick={() => setShowCustomize((v) => !v)}
-                aria-expanded={showCustomize}
-              >
-                <SlidersIcon />
-                {showCustomize ? "Tutup tema" : "Lagu & kertas"}
-              </button>
-            </div>
-
-            {showCustomize && (
-              <div className="customize-panel animate-screen-enter">
-                <div>
-                  <label htmlFor="track-select" className="field-label">
-                    1 Lagu (Bebas Royalti)
-                  </label>
-                  <select
-                    id="track-select"
-                    className="editorial-select"
-                    value={trackId}
-                    onChange={(e) => setTrackId(e.target.value)}
-                  >
-                    {TRACKS.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.title} — {t.subtitle}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="paper-select" className="field-label">
-                    Kertas Strip
-                  </label>
-                  <select
-                    id="paper-select"
-                    className="editorial-select"
-                    value={stripTheme}
-                    onChange={(e) => setStripTheme(e.target.value as StripPaperTheme)}
-                  >
-                    {Object.values(STRIP_THEMES).map((st) => (
-                      <option key={st.id} value={st.id}>
-                        {st.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Center Column: Live Filtered Photostrip + 6-Filter Carousel + Camera Fix Assistant */}
-          <div className="booth-col-center is-booth-hero-stage">
+        <section className="studio-layout animate-screen-enter" aria-label="Studio sesi Partner A">
+          {/* Primary Visual Stage (Top on Mobile, Left on Desktop) */}
+          <div className="studio-stage-col">
             <Photostrip
               leftFrames={[null, null, null, null]}
               rightFrames={[null, null, null, null]}
@@ -1310,7 +1196,11 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               showTheirHalfLabel
             />
 
-            <CameraFilterBar value={filterId} onChange={setFilterId} disabled={savingToServer} />
+            <CameraFilterBar
+              activeFilter={filterId}
+              onSelect={setFilterId}
+              disabled={savingToServer}
+            />
 
             <CameraFixAssistant
               health={cameraHealth}
@@ -1331,49 +1221,78 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
             />
           </div>
 
-          {/* Right Column: Milo-Doodle 3-Step Scrapbook Guide + Mini Spotify Song Card */}
-          <div className="booth-col-right is-guide-col">
-            {/* Spotify-Style Now Playing Widget (Inspired by Ref 1 & Ref 4) */}
-            <div className="spotify-mini-card">
-              <div className="spotify-mini-top">
-                <span className="spotify-badge">♪ NOW PLAYING</span>
-                <span className="spotify-bpm">{activeTrack.bpm} BPM</span>
-              </div>
-              <p className="spotify-title">{activeTrack.title}</p>
-              <p className="spotify-lyric-preview">“{activeTrack.cues[0].lyricLines.join(" ")}”</p>
+          {/* Calm Controls Column */}
+          <div className="studio-controls-col">
+            <div className="studio-header-block">
+              <span className="section-eyebrow">Langkah 01 · Bagian Kiri</span>
+              <h1 className="studio-serif-title">
+                Ambil empat pose <em>dari kotamu.</em>
+              </h1>
+              <p className="studio-subcopy">
+                Atur lokasi dan filter film terlebih dahulu. Setelah selesai, kirim satu tautan kepada pasanganmu untuk melengkapi sisi kanan.
+              </p>
             </div>
 
-            <div className="how-it-works-box">
-              <span className="how-box-heading">CARA MAIN · SIMPEL POL!</span>
-              {BRAND.howItWorks.map((item) => (
-                <div key={item.step} className="how-step-item">
-                  <span className="how-step-num">{item.step}</span>
-                  <div>
-                    <p className="how-step-title">{item.title}</p>
-                    <p className="how-step-detail">{item.detail}</p>
+            <LocationPicker label="Kotamu saat ini" value={locA} onChange={setLocA} />
+
+            <div className="studio-cta-stack">
+              <button
+                type="button"
+                className="pill-btn pill-btn-primary pill-btn-mobile-full"
+                onClick={() => void runCaptureSequence("A")}
+                disabled={savingToServer}
+                data-testid="btn-start-a"
+              >
+                {savingToServer ? "Menyimpan 4 pose..." : "Mulai Ambil 4 Pose"}
+              </button>
+
+              <button
+                type="button"
+                className="pill-btn pill-btn-ghost pill-btn-mobile-full"
+                onClick={() => setShowCustomize((v) => !v)}
+                aria-expanded={showCustomize}
+              >
+                {showCustomize ? "Tutup pilihan lagu & kertas" : "Pilih lagu & jenis kertas"}
+              </button>
+            </div>
+
+            {showCustomize && (
+              <div className="calm-drawer animate-screen-enter">
+                <MusicSearchPicker
+                  selectedTrack={selectedRealTrack}
+                  onSelectTrack={setSelectedRealTrack}
+                  compact
+                />
+
+                <div className="paper-theme-picker">
+                  <span className="field-label">Jenis kertas strip</span>
+                  <div className="story-segmented" role="radiogroup" aria-label="Pilih kertas strip">
+                    {Object.values(STRIP_THEMES).map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={stripTheme === st.id}
+                        className={`seg-btn ${stripTheme === st.id ? "is-active" : ""}`}
+                        onClick={() => setStripTheme(st.id)}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
-              ))}
-            </div>
+              </div>
+            )}
+
+            <p className="hero-meta-note">{BRAND.privacyNotice}</p>
           </div>
         </section>
       )}
 
       {/* SCREEN 2: PARTNER A ACTIVE CAPTURE */}
       {phase === "CAPTURE_A" && (
-        <section className="booth-grid animate-screen-enter" aria-label="Partner A pose capture">
-          <div className="booth-col-left">
-            <span className="doodle-eyebrow">📸 BAGIANMU · SISI KIRI</span>
-            <h1 className="editorial-headline">
-              <span style={{ display: "block" }}>SENYUM KE</span>
-              <span className="headline-pill-highlight">KAMERA ♥</span>
-            </h1>
-            <span className="ttl-pill">
-              {savingToServer ? "⏳ MENYIMPAN 4 POSE..." : `POSE ${activeRow + 1} / 4 · YOUR HALF`}
-            </span>
-          </div>
-
-          <div className="booth-col-center is-booth-hero-stage">
+        <section className="studio-layout animate-screen-enter" aria-label="Pengambilan pose Partner A">
+          <div className="studio-stage-col">
             <Photostrip
               leftFrames={leftDisplayFrames}
               rightFrames={[null, null, null, null]}
@@ -1393,69 +1312,30 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
             />
           </div>
 
-          <div className="booth-col-right is-lyric-col">
-            <div className="spotify-lyric-stage">
-              <span className="spotify-badge">♪ {activeTrack.title}</span>
-              <p className="editorial-lyric">
-                {activeCue.lyricLines.map((line) => (
-                  <span key={line} style={{ display: "block" }}>
-                    {line}
-                  </span>
-                ))}
-              </p>
+          <div className="studio-controls-col">
+            <div className="calm-panel">
+              <span className="section-eyebrow">
+                {savingToServer ? "Menyimpan..." : `Pose ${activeRow + 1} dari 4`}
+              </span>
+              <h1 className="studio-serif-title">
+                {activeCue.lyricLines.join(" ").toLowerCase()}
+              </h1>
+              <p className="studio-subcopy">{activeCue.poseHint}</p>
               <div className="lyric-progress-track">
                 <div
                   className="lyric-progress-fill"
                   style={{ transform: `scaleX(${lyricProgress})` }}
                 />
               </div>
-              <span className="spotify-pose-hint">{activeCue.poseHint}</span>
             </div>
           </div>
         </section>
       )}
 
-      {/* SCREEN 3: YOUR HALF IS READY (AIRDROP-STYLE 24H INVITE CARD — INSPIRED BY REF 1!) */}
+      {/* SCREEN 3: SHARE READY (AUTHENTIC CALM iOS AIRDROP CARD) */}
       {phase === "SHARE_READY" && booth && (
-        <section className="booth-grid animate-screen-enter" aria-label="Share photobooth link">
-          <div className="booth-col-left">
-            <div className="airdrop-card">
-              <div className="airdrop-head">
-                <span className="airdrop-dot">✈</span>
-                <div>
-                  <p className="airdrop-title">AirDrop · seeyou babe</p>
-                  <p className="airdrop-sub">Bagian kirimu siap! Kirim ke ayang sekarang.</p>
-                </div>
-              </div>
-
-              <span className="ttl-pill">⏱ Link aktif 24 jam · Otomatis terhapus jika expired</span>
-
-              <div className="share-url-box" data-testid="share-url-text">
-                {shareUrl}
-              </div>
-
-              <div className="airdrop-actions">
-                <button
-                  type="button"
-                  className="pill-btn pill-btn-primary pill-btn-mobile-full"
-                  onClick={() => void handleSendLink()}
-                  data-testid="btn-send-link"
-                >
-                  {copiedLink ? "LINK TERSALIN ✓" : "KIRIM / SALIN LINK ♥"}
-                </button>
-                <button
-                  type="button"
-                  className="pill-btn pill-btn-secondary pill-btn-mobile-full"
-                  onClick={() => void runCaptureSequence("A")}
-                  disabled={savingToServer}
-                >
-                  ULANG FOTO
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="booth-col-center is-booth-hero-stage">
+        <section className="studio-layout animate-screen-enter" aria-label="Bagikan tautan undangan">
+          <div className="studio-stage-col">
             <Photostrip
               leftFrames={leftDisplayFrames}
               rightFrames={[null, null, null, null]}
@@ -1472,32 +1352,72 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               showTheirHalfLabel
               onRetakeSingleLeft={(row) => void runCaptureSequence("A", row)}
             />
+            <p className="field-hint" style={{ textAlign: "center" }}>
+              Ketuk salah satu foto di atas jika ingin mengulang pose tertentu.
+            </p>
           </div>
 
-          <div className="booth-col-right is-guide-col">
-            <div className="how-it-works-box">
-              <span className="how-box-heading">TIPS &amp; PRIVASI 🔒</span>
-              <p className="editorial-subcopy" style={{ fontSize: "0.82rem" }}>
-                Tap foto kirimu kalau mau ulang 1 pose saja. Begitu pasanganmu selesai memotret
-                bagian kanan, hasil foto kalian tersimpan aman <strong>7 hari</strong> dan bisa
-                langsung di-ekspor jadi video peta Google Maps bergerak!
-              </p>
-              <a
-                href={`/?b=${booth.id}`}
-                className="pill-btn pill-btn-subtle"
-                style={{ textDecoration: "none", width: "100%" }}
-                data-testid="link-open-as-partner-b"
-              >
-                Preview sebagai Partner B →
-              </a>
+          <div className="studio-controls-col">
+            <div className="ios-share-sheet">
+              <div className="ios-airdrop-kicker">AirDrop · Tautan Aktif 24 Jam</div>
+              <h1 className="studio-serif-title">
+                Bagianmu <em>sudah siap.</em>
+              </h1>
+              <p className="studio-subcopy">{BRAND.shareDescription}</p>
+
+              <div className="share-url-box" data-testid="share-url-text">
+                {shareUrl}
+              </div>
+
+              <div className="studio-cta-stack">
+                <button
+                  type="button"
+                  className="pill-btn pill-btn-primary pill-btn-mobile-full"
+                  onClick={() => void handleSendLink()}
+                  data-testid="btn-send-link"
+                >
+                  {copiedLink ? "Tautan Tersalin" : "Salin Tautan Undangan"}
+                </button>
+
+                {whatsappShareHref && (
+                  <a
+                    href={whatsappShareHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pill-btn pill-btn-secondary pill-btn-mobile-full"
+                    style={{ textDecoration: "none" }}
+                  >
+                    Kirim lewat WhatsApp
+                  </a>
+                )}
+
+                <div className="share-secondary-links">
+                  <button
+                    type="button"
+                    className="text-link-btn"
+                    onClick={() => void runCaptureSequence("A")}
+                    disabled={savingToServer}
+                  >
+                    Ulang semua pose
+                  </button>
+                  <a
+                    href={`/?b=${booth.id}`}
+                    className="text-link-btn"
+                    data-testid="link-open-as-partner-b"
+                  >
+                    Pratinjau sisi pasangan →
+                  </a>
+                </div>
+              </div>
+
               {ownerSecret && (
                 <button
                   type="button"
-                  className="text-link-btn"
+                  className="text-link-btn is-danger"
                   onClick={() => void handleDeleteBooth()}
                   disabled={deletingBooth}
                 >
-                  {deletingBooth ? "Menghapus..." : "Hapus sesi ini sekarang"}
+                  {deletingBooth ? "Menghapus sesi..." : "Hapus sesi ini sekarang"}
                 </button>
               )}
             </div>
@@ -1505,49 +1425,10 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
         </section>
       )}
 
-      {/* SCREEN 4A: PARTNER B INTRO (LIVE RIGHT-SIDE CAMERA + FILTERS + FIX ASSISTANT + KM) */}
+      {/* SCREEN 4A: PARTNER B INTRO (LIVE RIGHT-SIDE PREVIEW + FILTERS + CAMERA FIX) */}
       {phase === "PARTNER_B_INTRO" && booth && (
-        <section className="booth-grid is-landing-grid animate-screen-enter" aria-label="Partner B ready">
-          <div className="booth-col-left">
-            <span className="doodle-eyebrow">💌 UNDANGAN DARI {resolvedGeo.cityA.toUpperCase()}</span>
-            <h1 className="editorial-headline">
-              <span style={{ display: "block" }}>GILIRANMU</span>
-              <span className="headline-pill-highlight">SISI KANAN ♥</span>
-            </h1>
-            <p className="editorial-subcopy">{BRAND.partnerBDescription}</p>
-
-            <LocationPicker
-              idPrefix="partner-b"
-              label="Lokasimu Sekarang (Peta Google Maps & KM)"
-              placeholder="Ketik / pilih kotamu (mis. Tokyo)"
-              value={locB}
-              onChange={setLocB}
-            />
-
-            {typeof resolvedGeo.distanceKm === "number" && locB.city.trim() && (
-              <div className="distance-badge-pill" data-testid="live-distance-badge">
-                <PlaneIcon size={13} />
-                <span>
-                  {resolvedGeo.cityA.toUpperCase()} ✈ {locB.city.trim().toUpperCase()} ·{" "}
-                  <strong>{formatDistanceKm(resolvedGeo.distanceKm)}</strong> (
-                  {estimateFlightDuration(resolvedGeo.distanceKm)})
-                </span>
-              </div>
-            )}
-
-            <button
-              type="button"
-              className="pill-btn pill-btn-primary pill-btn-mobile-full"
-              onClick={() => void runCaptureSequence("B")}
-              disabled={savingToServer}
-              data-testid="btn-start-b"
-            >
-              MULAI BAGIANKU <HeartMini />
-            </button>
-          </div>
-
-          {/* Partner B sees their LIVE filtered camera RIGHT NEXT to Partner A's poses! */}
-          <div className="booth-col-center is-booth-hero-stage">
+        <section className="studio-layout animate-screen-enter" aria-label="Sesi Partner B">
+          <div className="studio-stage-col">
             <Photostrip
               leftFrames={leftDisplayFrames}
               rightFrames={[null, null, null, null]}
@@ -1566,7 +1447,11 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               showHeartGuide
             />
 
-            <CameraFilterBar value={filterId} onChange={setFilterId} disabled={savingToServer} />
+            <CameraFilterBar
+              activeFilter={filterId}
+              onSelect={setFilterId}
+              disabled={savingToServer}
+            />
 
             <CameraFixAssistant
               health={cameraHealth}
@@ -1587,39 +1472,46 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
             />
           </div>
 
-          <div className="booth-col-right is-guide-col">
-            <div className="spotify-mini-card">
-              <div className="spotify-mini-top">
-                <span className="spotify-badge">♪ {activeTrack.title}</span>
-                <span className="spotify-bpm">SISI KANAN</span>
-              </div>
-              <p className="spotify-lyric-preview">
-                Cek dulu 4 pose pasanganmu di sebelah kiri &amp; pilih filter favoritmu. Kalau layar
-                kamera hitam, klik tombol <strong>🛠️ Fix</strong> atau <strong>🖼️ Galeri</strong> di
-                bawah foto ya!
-              </p>
+          <div className="studio-controls-col">
+            <div className="studio-header-block">
+              <span className="section-eyebrow">Undangan dari {resolvedGeo.cityA}</span>
+              <h1 className="studio-serif-title">
+                Setengah bingkai <em>menunggumu.</em>
+              </h1>
+              <p className="studio-subcopy">{BRAND.partnerBDescription}</p>
             </div>
+
+            <LocationPicker label="Kotamu saat ini" value={locB} onChange={setLocB} />
+
+            {typeof resolvedGeo.distanceKm === "number" && locB.city.trim() && (
+              <div className="distance-summary-pill" data-testid="live-distance-badge">
+                <span>
+                  {resolvedGeo.cityA} — {locB.city.trim()}
+                </span>
+                <strong>{formatDistanceKm(resolvedGeo.distanceKm)}</strong>
+                <span className="distance-summary-eta">
+                  {estimateFlightDuration(resolvedGeo.distanceKm)}
+                </span>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="pill-btn pill-btn-primary pill-btn-mobile-full"
+              onClick={() => void runCaptureSequence("B")}
+              disabled={savingToServer}
+              data-testid="btn-start-b"
+            >
+              {savingToServer ? "Menyelesaikan strip..." : "Lengkapi 4 Pose Kanan"}
+            </button>
           </div>
         </section>
       )}
 
       {/* SCREEN 4B: PARTNER B ACTIVE CAPTURE */}
       {phase === "CAPTURE_B" && (
-        <section className="booth-grid animate-screen-enter" aria-label="Partner B pose capture">
-          <div className="booth-col-left">
-            <span className="doodle-eyebrow">📸 BAGIANMU · SISI KANAN</span>
-            <h1 className="editorial-headline">
-              <span style={{ display: "block" }}>SAMAKAN</span>
-              <span className="headline-pill-highlight">POSENYA ♥</span>
-            </h1>
-            <span className="ttl-pill">
-              {savingToServer
-                ? "⏳ MENCETAK STRIP KALIAN..."
-                : `POSE ${activeRow + 1} / 4 · MATCH THEIR POSE`}
-            </span>
-          </div>
-
-          <div className="booth-col-center is-booth-hero-stage">
+        <section className="studio-layout animate-screen-enter" aria-label="Pengambilan pose Partner B">
+          <div className="studio-stage-col">
             <Photostrip
               leftFrames={leftDisplayFrames}
               rightFrames={rightDisplayFrames}
@@ -1639,29 +1531,27 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
             />
           </div>
 
-          <div className="booth-col-right is-lyric-col">
-            <div className="spotify-lyric-stage">
-              <span className="spotify-badge">♪ {activeTrack.title}</span>
-              <p className="editorial-lyric">
-                {activeCue.lyricLines.map((line) => (
-                  <span key={line} style={{ display: "block" }}>
-                    {line}
-                  </span>
-                ))}
-              </p>
+          <div className="studio-controls-col">
+            <div className="calm-panel">
+              <span className="section-eyebrow">
+                {savingToServer ? "Mencetak hasil..." : `Pose ${activeRow + 1} dari 4 · Sisi Kanan`}
+              </span>
+              <h1 className="studio-serif-title">
+                {activeCue.lyricLines.join(" ").toLowerCase()}
+              </h1>
+              <p className="studio-subcopy">{activeCue.poseHint}</p>
               <div className="lyric-progress-track">
                 <div
                   className="lyric-progress-fill"
                   style={{ transform: `scaleX(${lyricProgress})` }}
                 />
               </div>
-              <span className="spotify-pose-hint">{activeCue.poseHint}</span>
             </div>
           </div>
         </section>
       )}
 
-      {/* SCREEN 5: METALLIC PHOTOBOOTH PRINTER ANIMATION */}
+      {/* SCREEN 5: PRINTING TRANSITION */}
       {phase === "PRINTING" && (
         <PrinterSlot
           leftFrames={leftDisplayFrames}
@@ -1675,40 +1565,41 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
         />
       )}
 
-      {/* SCREEN 6: FINAL STRIP + ANIMATED GOOGLE MAPS IG STORY VIDEO */}
+      {/* SCREEN 6: FINAL REVEAL — REAL MAP VIDEO & 2x4 STRIP */}
       {phase === "FINAL_RESULT" && (
-        <section className="booth-final-layout animate-screen-enter" aria-label="Completed strip">
-          <div className="booth-col-center">
-            <div className="final-stage-tabs" role="tablist" aria-label="Result view mode">
+        <section className="studio-layout is-final-layout animate-screen-enter" aria-label="Hasil photobooth">
+          <div className="studio-stage-col">
+            <div className="story-segmented is-stage-tabs" role="tablist" aria-label="Mode tampilan hasil">
               <button
                 type="button"
                 role="tab"
                 aria-selected={finalViewTab === "story-video"}
-                className={`final-stage-tab ${finalViewTab === "story-video" ? "is-active" : ""}`}
+                className={`seg-btn ${finalViewTab === "story-video" ? "is-active" : ""}`}
                 onClick={() => setFinalViewTab("story-video")}
                 data-testid="tab-story-video"
               >
-                🗺️ Video Google Maps
+                Video Peta Nyata
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={finalViewTab === "strip"}
-                className={`final-stage-tab ${finalViewTab === "strip" ? "is-active" : ""}`}
+                className={`seg-btn ${finalViewTab === "strip" ? "is-active" : ""}`}
                 onClick={() => setFinalViewTab("strip")}
                 data-testid="tab-classic-strip"
               >
-                ★ 2×4 Strip
+                Strip 2×4
               </button>
             </div>
 
             {finalUrls && (
-              <div style={{ display: finalViewTab === "story-video" ? "block" : "none" }}>
+              <div style={{ display: finalViewTab === "story-video" ? "block" : "none", width: "100%" }}>
                 <FlightStoryPreview
                   leftUrls={finalUrls.leftUrls}
                   rightUrls={finalUrls.rightUrls}
                   stripTheme={stripTheme}
                   track={activeTrack}
+                  initialRealTrack={selectedRealTrack}
                   cityA={resolvedGeo.cityA}
                   pointA={resolvedGeo.pointA}
                   cityB={resolvedGeo.cityB}
@@ -1718,6 +1609,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
                 />
               </div>
             )}
+
             {(finalViewTab === "strip" || !finalUrls) && (
               <Photostrip
                 leftFrames={leftDisplayFrames}
@@ -1741,107 +1633,115 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
             )}
           </div>
 
-          <div className="booth-final-actions doodle-card">
-            <div style={{ marginBottom: "0.25rem" }}>
-              <span className="distance-badge-pill" style={{ marginBottom: "0.5rem" }}>
-                🗺️ {resolvedGeo.cityA.toUpperCase()} ↔ {resolvedGeo.cityB.toUpperCase()} ·{" "}
+          <div className="studio-controls-col">
+            <div className="calm-panel">
+              <div className="distance-summary-pill">
+                <span>
+                  {resolvedGeo.cityA} — {resolvedGeo.cityB}
+                </span>
                 <strong>
                   {formatDistanceKm(
                     resolvedGeo.distanceKm ??
                       calculateHaversineKm(resolvedGeo.pointA, resolvedGeo.pointB),
                   )}
                 </strong>
-              </span>
-              <h1 className="editorial-headline" style={{ fontSize: "clamp(1.9rem, 3vw, 2.5rem)" }}>
-                {BRAND.finalHeadlineLines.map((line) => (
-                  <span key={line} style={{ display: "block" }}>
-                    {line}
-                  </span>
-                ))}
+              </div>
+
+              <h1 className="studio-serif-title">
+                Dua kota, <em>satu bingkai.</em>
               </h1>
+
+              <div className="paper-theme-picker">
+                <span className="field-label">Warna kertas</span>
+                <div className="story-segmented" role="radiogroup" aria-label="Pilih warna kertas">
+                  {Object.values(STRIP_THEMES).map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={stripTheme === st.id}
+                      className={`seg-btn ${stripTheme === st.id ? "is-active" : ""}`}
+                      onClick={() => setStripTheme(st.id)}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="studio-cta-stack">
+                <button
+                  type="button"
+                  className="pill-btn pill-btn-primary pill-btn-mobile-full"
+                  onClick={() => void handleExportStrip("classic")}
+                  data-testid="btn-save-strip"
+                >
+                  Simpan Strip (PNG)
+                </button>
+
+                <button
+                  type="button"
+                  className="pill-btn pill-btn-secondary pill-btn-mobile-full"
+                  onClick={() => void handleExportStrip("story")}
+                  data-testid="btn-save-story"
+                >
+                  Simpan Story Card (PNG)
+                </button>
+
+                {booth && (
+                  <button
+                    type="button"
+                    className="pill-btn pill-btn-ghost pill-btn-mobile-full"
+                    onClick={() => void handleSendLink()}
+                  >
+                    {copiedLink ? "Tautan Tersalin" : "Salin Tautan Hasil"}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="text-link-btn"
+                  style={{ alignSelf: "center", marginTop: "0.25rem" }}
+                  onClick={resetToFreshLanding}
+                  data-testid="btn-close"
+                >
+                  Mulai sesi baru
+                </button>
+              </div>
+
+              {exportStatus && <p className="field-hint">{exportStatus}</p>}
+              <p className="hero-meta-note">{BRAND.privacyNotice}</p>
+
+              {ownerSecret && booth && (
+                <button
+                  type="button"
+                  className="text-link-btn is-danger"
+                  onClick={() => void handleDeleteBooth()}
+                  disabled={deletingBooth}
+                >
+                  {deletingBooth ? "Menghapus foto..." : "Hapus sesi secara permanen"}
+                </button>
+              )}
             </div>
-
-            <button
-              type="button"
-              className="pill-btn pill-btn-primary pill-btn-mobile-full"
-              onClick={() => void handleExportStrip("classic")}
-              data-testid="btn-save-strip"
-            >
-              SIMPAN STRIP (PNG)
-            </button>
-
-            <button
-              type="button"
-              className="pill-btn pill-btn-secondary pill-btn-mobile-full"
-              onClick={() => void handleExportStrip("story")}
-              data-testid="btn-save-story"
-            >
-              SIMPAN STORY CARD (PNG)
-            </button>
-
-            {booth && (
-              <button
-                type="button"
-                className="pill-btn pill-btn-subtle"
-                style={{ width: "100%" }}
-                onClick={() => void handleSendLink()}
-              >
-                {copiedLink ? "LINK TERSALIN ✓" : "SALIN LINK HASIL"}
-              </button>
-            )}
-
-            <button
-              type="button"
-              className="pill-btn pill-btn-subtle"
-              style={{ width: "100%", opacity: 0.82 }}
-              onClick={resetToFreshLanding}
-              data-testid="btn-close"
-            >
-              BUAT SESI BARU
-            </button>
-
-            {exportStatus && (
-              <span
-                className="editorial-mono"
-                style={{ fontSize: "0.74rem", color: "var(--ink-body)", marginTop: "0.15rem" }}
-              >
-                {exportStatus}
-              </span>
-            )}
-
-            <p className="editorial-subcopy" style={{ fontSize: "0.73rem", color: "var(--ink-taupe)" }}>
-              Foto tersimpan aman 7 hari lalu terhapus otomatis. Video peta Google Maps di-generate
-              langsung di perangkatmu.
-            </p>
-
-            {ownerSecret && booth && (
-              <button
-                type="button"
-                className="text-link-btn"
-                onClick={() => void handleDeleteBooth()}
-                disabled={deletingBooth}
-              >
-                {deletingBooth ? "Menghapus foto..." : "Hapus booth permanen"}
-              </button>
-            )}
           </div>
         </section>
       )}
 
-      {/* Persistent Minimal Brand Credit Footer */}
-      <footer className="credit-footer-bar">
-        <span>{BRAND.wordmark} ★</span>
-        <span>
-          credit:{" "}
-          <a href={BRAND.creditUrl} target="_blank" rel="noopener noreferrer">
-            Instagram {BRAND.creditHandle}
-          </a>
-        </span>
-        <Link href="/promo">30s Promo</Link>
+      <footer className="calm-footer">
+        <div className="calm-footer-inner">
+          <span>{BRAND.appName}</span>
+          <div className="calm-footer-links">
+            <Link href="/">Beranda</Link>
+            <Link href="/promo">Film Promo</Link>
+            <a href={BRAND.creditUrl} target="_blank" rel="noopener noreferrer">
+              Instagram {BRAND.creditHandle}
+            </a>
+          </div>
+        </div>
       </footer>
 
-      {/* Silent helper ref for activePartnerWho lint hygiene */}
       <span style={{ display: "none" }} data-partner-turn={activePartnerWho} />
     </main>
   );
 }
+

@@ -202,6 +202,9 @@ export function Photostrip({
         const showCountdown = activeCell?.row === row && countdownDigit !== null;
         const showFlash = flashingRow === row;
 
+        const poseHints = ["Half-heart", "Tatap sisi seberang", "Senyum santai", "Lambaian kecil"];
+        const isPartnerBReady = activeCell?.side === "right" && row === activeCell.row;
+
         return (
           <div
             key={row}
@@ -215,6 +218,7 @@ export function Photostrip({
                 renderLiveFeed()
               ) : leftSrc ? (
                 <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={leftSrc}
                     alt={`Partner A pose ${row + 1}`}
@@ -225,32 +229,38 @@ export function Photostrip({
                       type="button"
                       className="cell-retake-overlay"
                       onClick={() => onRetakeSingleLeft(row)}
-                      aria-label={`Retake pose ${row + 1}`}
+                      aria-label={`Ulang pose ${row + 1}`}
                     >
-                      Retake #{row + 1}
+                      Ulang #{row + 1}
                     </button>
                   )}
                 </>
               ) : (
-                <div className="photostrip-placeholder" style={{ backgroundColor: theme.slotBg }} />
+                <div className="photostrip-placeholder" style={{ backgroundColor: theme.slotBg }}>
+                  <span className="placeholder-pose-num">0{row + 1}</span>
+                  <span className="placeholder-pose-hint">{poseHints[row]}</span>
+                </div>
               )}
             </div>
 
             {/* RIGHT HALF (Partner B) */}
-            <div className="photostrip-cell">
+            <div className={`photostrip-cell ${isPartnerBReady ? "is-seam-guided" : ""}`}>
               {isRightLive ? (
                 renderLiveFeed()
               ) : rightSrc ? (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={rightSrc}
                   alt={`Partner B pose ${row + 1}`}
                   className="photostrip-media"
                 />
               ) : (
-                <div className="photostrip-placeholder" style={{ backgroundColor: theme.slotBg }}>
+                <div className="photostrip-placeholder is-partner-b" style={{ backgroundColor: theme.slotBg }}>
                   {stepBadgeRow === row && <span className="step-badge">{row + 1}/4</span>}
-                  {showTheirHalfLabel && row === 0 && (
-                    <span className="their-half-label">their half ♥</span>
+                  {showTheirHalfLabel && row === 0 ? (
+                    <span className="their-half-label">Sisi pasanganmu</span>
+                  ) : (
+                    <span className="placeholder-pose-hint is-muted">Menunggu pasangan</span>
                   )}
                 </div>
               )}
@@ -273,8 +283,8 @@ export function Photostrip({
 
       {showFooter && (
         <div className="photostrip-footer" style={{ color: theme.footerColor }}>
-          <span>{BRAND.shortMark} ★</span>
-          <span>{footerRight}</span>
+          <span>{BRAND.wordmark}</span>
+          <span>{footerRight.replace(" ✈ ", " — ")}</span>
         </div>
       )}
     </div>

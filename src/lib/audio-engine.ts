@@ -103,18 +103,20 @@ class BoothAudioEngine {
     track: TrackManifest,
     durationSec: number,
     customAudioFile?: File | null,
+    audioUrl?: string | null,
   ): Promise<{ stream: MediaStream; stop: () => void } | null> {
     const ctx = this.unlock();
     if (!ctx || typeof ctx.createMediaStreamDestination !== "function") return null;
 
     const dest = ctx.createMediaStreamDestination();
+    const resolvedUrl = audioUrl || track.customAudioUrl;
 
-    // Option 1: User-owned local MP3/M4A/WAV file (or licensed local track URL)
-    if (customAudioFile || track.customAudioUrl) {
+    // Option 1: User-owned local audio file OR real studio preview URL (/api/music/preview/[id])
+    if (customAudioFile || resolvedUrl) {
       try {
         const arrayBuffer = customAudioFile
           ? await customAudioFile.arrayBuffer()
-          : await (await fetch(track.customAudioUrl!)).arrayBuffer();
+          : await (await fetch(resolvedUrl!)).arrayBuffer();
         const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
         const source = ctx.createBufferSource();
         const gain = ctx.createGain();

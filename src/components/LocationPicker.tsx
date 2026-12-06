@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { MapPinIcon } from "@/components/Icons";
+import { useEffect, useRef, useState } from "react";
+import type { GeocodeResult } from "@/app/api/geocode/route";
+import type { CityLiveContext } from "@/lib/flight-map-renderer";
 import {
-  CITY_PRESETS,
   type GeoPoint,
   findCityByName,
   findNearestCity,
@@ -12,127 +12,249 @@ import {
 
 export interface SelectedLocation {
   city: string;
-  point?: GeoPoint;
+  point: GeoPoint | null;
   source: "gps" | "manual";
 }
 
 interface LocationPickerProps {
-  idPrefix: string;
   label: string;
-  placeholder: string;
   value: SelectedLocation;
-  onChange: (next: SelectedLocation) => void;
+  onChange: (loc: SelectedLocation) => void;
+  compact?: boolean;
 }
 
-export function LocationPicker({
-  idPrefix,
-  label,
-  placeholder,
-  value,
-  onChange,
-}: LocationPickerProps) {
-  const [locating, setLocating] = useState(false);
-  const [gpsFeedback, setGpsFeedback] = useState<string | null>(null);
+const QUICK_CITIES = [
+  { name: "Jakarta", lat: -6.21, lng: 106.85 },
+  { name: "Bandung", lat: -6.91, lng: 107.62 },
+  { name: "Surabaya", lat: -7.26, lng: 112.75 },
+  { name: "Tokyo", lat: 35.68, lng: 139.69 },
+  { name: "Seoul", lat: 37.57, lng: 126.98 },
+  { name: "Singapore", lat: 1.35, lng: 103.82 },
+];
 
-  const handleCityTextChange = (raw: string) => {
-    setGpsFeedback(null);
-    const matched = findCityByName(raw);
+export function LocationPicker({ label, value, onChange, compact }: LocationPickerProps) {
+  const [query, setQuery] = useState(value.city);
+  const [results, setResults] = useState<GeocodeResult[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState<"idle" | "locating" | "error">("idle");
+  const [gpsMessage, setGpsMessage] = useState<string | null>(null);
+  const [liveContext, setLiveContext] = useState<CityLiveContext | null>(null);
+  const debounceRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setQuery(value.city);
+  }, [value.city]);
+
+  // Fetch calm live local clock & temperature via Open-Meteo API
+  useEffect(() => {
+    if (!value.point) {
+      setLiveContext(null);
+      return;
+    }
+    let active = true;
+    fetch(`/api/city-context?lat=${value.point.lat}&lng=${value.point.lng}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: CityLiveContext | null) => {
+        if (active && data && typeof data.tempC === "number") {
+          setLiveContext(data);
+        }
+      })
+      .catch(() => {
+        if (active) setLiveContext(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [value.point]);
+
+  const handleInputChange = (text: string) => {
+    setQuery(text);
+    setGpsMessage(null);
+    const localMatch = findCityByName(text);
     onChange({
-      city: raw,
-      point: matched ? { lat: matched.lat, lng: matched.lng } : undefined,
+      city: text,
+      point: localMatch ? { lat: localMatch.lat, lng: localMatch.lng } : value.point,
+      source: "manual",
+    });
+
+    if (debounceRef.current) window.clearTimeout(debounceRef.current);
+    if (text.trim().length < 2) {
+      setResults([]);
+      setDropdownOpen(false);
+      return;
+    }
+
+    setSearching(true);
+    debounceRef.current = window.setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/geocode?q=${encodeURIComponent(text.trim())}`);
+        if (res.ok) {
+          const data = (await res.json()) as { results?: GeocodeResult[] };
+          setResults(data.results ?? []);
+          setDropdownOpen((data.results ?? []).length > 0);
+        }
+      } catch {
+        setResults([]);
+      } finally {
+        setSearching(false);
+      }
+    }, 260);
+  };
+
+  const handleSelectResult = (item: GeocodeResult) => {
+    setQuery(item.name);
+    setDropdownOpen(false);
+    setResults([]);
+    setGpsMessage(null);
+    onChange({
+      city: item.name,
+      point: { lat: item.lat, lng: item.lng },
       source: "manual",
     });
   };
 
-  const handleRequestGps = () => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGpsFeedback("GPS tidak didukung browser ini — pilih kotamu secara manual di bawah.");
+  const handleUseGps = () => {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setGpsStatus("error");
+      setGpsMessage("Browser ini belum mendukung GPS. Silakan ketik nama kotamu.");
       return;
     }
 
-    setLocating(true);
-    setGpsFeedback("Meminta izin lokasi (hanya level kota)...");
+    setGpsStatus("locating");
+    setGpsMessage("Mendeteksi kota dari lokasi perangkat...");
 
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const safeLat = roundCoordinateForPrivacy(pos.coords.latitude);
-        const safeLng = roundCoordinateForPrivacy(pos.coords.longitude);
-        const nearest = findNearestCity(safeLat, safeLng);
+      async (pos) => {
+        const lat = roundCoordinateForPrivacy(pos.coords.latitude);
+        const lng = roundCoordinateForPrivacy(pos.coords.longitude);
+        let resolvedName = findNearestCity(lat, lng).city.name;
+
+        try {
+          const res = await fetch(`/api/geocode?lat=${lat}&lng=${lng}`);
+          if (res.ok) {
+            const data = (await res.json()) as { result?: GeocodeResult };
+            if (data.result?.name && data.result.name !== "Lokasi Saat Ini") {
+              resolvedName = data.result.name;
+            }
+          }
+        } catch {
+          // Use nearest city fallback cleanly
+        }
+
+        setGpsStatus("idle");
+        setGpsMessage(null);
+        setQuery(resolvedName);
+        setDropdownOpen(false);
         onChange({
-          city: nearest.city.name,
-          point: { lat: safeLat, lng: safeLng },
+          city: resolvedName,
+          point: { lat, lng },
           source: "gps",
         });
-        setGpsFeedback(
-          `Lokasi terdeteksi: ${nearest.city.name} (${safeLat.toFixed(2)}, ${safeLng.toFixed(2)} — dibulatkan level kota)`,
-        );
-        setLocating(false);
       },
-      (err) => {
-        const msg =
-          err.code === err.PERMISSION_DENIED
-            ? "Izin lokasi ditolak — silakan ketik atau pilih kotamu secara manual."
-            : "Lokasi belum terjangkau — pilih kotamu dari daftar kota.";
-        setGpsFeedback(msg);
-        setLocating(false);
+      () => {
+        setGpsStatus("error");
+        setGpsMessage("Izin lokasi tidak aktif. Ketik nama kotamu secara manual di bawah.");
       },
-      { enableHighAccuracy: false, timeout: 9000, maximumAge: 300_000 },
+      { enableHighAccuracy: false, timeout: 7000, maximumAge: 300_000 },
     );
   };
 
-  const datalistId = `${idPrefix}-cities-datalist`;
-
   return (
-    <div className="location-card">
-      <div className="location-card-header">
-        <label htmlFor={`${idPrefix}-city-input`} className="field-label" style={{ marginBottom: 0 }}>
-          {label}
-        </label>
+    <div className={`location-card ${compact ? "is-compact" : ""}`}>
+      <div className="location-card-head">
+        <span className="field-label">{label}</span>
         <button
           type="button"
-          className="gps-chip-btn"
-          onClick={handleRequestGps}
-          disabled={locating}
-          data-testid={`${idPrefix}-gps-btn`}
+          className="inline-action-btn"
+          onClick={handleUseGps}
+          disabled={gpsStatus === "locating"}
+          data-testid="btn-gps-locate"
         >
-          <MapPinIcon size={12} />
-          <span>{locating ? "Mendeteksi..." : "Izinkan Lokasi"}</span>
+          {gpsStatus === "locating" ? "Mendeteksi..." : "Gunakan GPS"}
         </button>
       </div>
 
-      <input
-        id={`${idPrefix}-city-input`}
-        list={datalistId}
-        type="text"
-        maxLength={28}
-        placeholder={placeholder}
-        className="editorial-input"
-        value={value.city}
-        onChange={(e) => handleCityTextChange(e.target.value)}
-        data-testid={`${idPrefix}-city-input`}
-      />
+      <div className="location-search-wrap">
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => handleInputChange(e.target.value)}
+          onFocus={() => {
+            if (results.length > 0) setDropdownOpen(true);
+          }}
+          onBlur={() => {
+            window.setTimeout(() => setDropdownOpen(false), 180);
+          }}
+          placeholder="Cari kota mana pun (mis. Bandung, Tokyo, Melbourne)"
+          className="calm-input"
+          aria-label={label}
+          data-testid="input-city-name"
+          autoComplete="off"
+        />
+        {searching && <span className="input-loading-dot" aria-hidden="true" />}
 
-      <datalist id={datalistId}>
-        {CITY_PRESETS.map((c) => (
-          <option key={`${c.name}-${c.code}`} value={c.name}>
-            {c.name}, {c.country} ({c.code})
-          </option>
-        ))}
-      </datalist>
-
-      <div className="location-meta-row">
-        {value.point ? (
-          <span className="editorial-mono location-ok">
-            ✓ {value.city} ({value.point.lat.toFixed(2)}, {value.point.lng.toFixed(2)})
-          </span>
-        ) : (
-          <span className="location-hint">
-            Pilih dari daftar atau klik <strong>Izinkan Lokasi</strong> agar jarak km &amp; pesawat akurat.
-          </span>
+        {dropdownOpen && results.length > 0 && (
+          <ul className="geocode-dropdown" role="listbox" aria-label="Hasil pencarian kota">
+            {results.map((item) => (
+              <li key={`${item.name}-${item.lat}-${item.lng}`}>
+                <button
+                  type="button"
+                  className="geocode-option"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    handleSelectResult(item);
+                  }}
+                >
+                  <span className="geocode-option-name">{item.name}</span>
+                  <span className="geocode-option-sub">{item.display}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
-      {gpsFeedback && <p className="location-feedback">{gpsFeedback}</p>}
+      <div className="quick-city-row" aria-label="Kota populer">
+        {QUICK_CITIES.map((c) => {
+          const active = value.city.trim().toLowerCase() === c.name.toLowerCase();
+          return (
+            <button
+              key={c.name}
+              type="button"
+              className={`subtle-chip ${active ? "is-active" : ""}`}
+              onClick={() =>
+                handleSelectResult({
+                  name: c.name,
+                  country: "",
+                  display: c.name,
+                  lat: c.lat,
+                  lng: c.lng,
+                })
+              }
+            >
+              {c.name}
+            </button>
+          );
+        })}
+      </div>
+
+      {value.point && value.city.trim() && (
+        <div className="city-live-meta" data-testid="city-live-meta">
+          <span>
+            {value.city} ({value.point.lat.toFixed(2)}, {value.point.lng.toFixed(2)})
+          </span>
+          {liveContext && (
+            <span className="city-live-weather">
+              {liveContext.localTime} · {liveContext.condition} {liveContext.tempC}°C
+            </span>
+          )}
+        </div>
+      )}
+
+      {gpsMessage && (
+        <p className={`field-hint ${gpsStatus === "error" ? "is-error" : ""}`}>{gpsMessage}</p>
+      )}
     </div>
   );
 }

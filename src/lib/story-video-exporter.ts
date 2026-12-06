@@ -1,7 +1,7 @@
 import { BRAND, STRIP_THEMES, type StripPaperTheme } from "@/config/brand";
 import type { TrackManifest } from "@/config/tracks";
 import { boothAudio } from "@/lib/audio-engine";
-import { drawEditorialFlightMap } from "@/lib/flight-map-renderer";
+import { type CityLiveContext, drawEditorialFlightMap } from "@/lib/flight-map-renderer";
 import {
   type GeoPoint,
   type TravelVehicle,
@@ -9,10 +9,9 @@ import {
   estimateTravelDuration,
   findCityByName,
   formatDistanceKm,
-  getVehicleSymbol,
   recommendVehicleForDistance,
 } from "@/lib/geo";
-import { drawKineticLyricMotionGraph } from "@/lib/kinetic-lyrics";
+import { type LoadedTileSet, preloadRealMapTiles } from "@/lib/real-map-tiles";
 
 export type StoryVideoFormat = "9:16" | "4:3" | "3:4";
 
@@ -20,9 +19,9 @@ export const VIDEO_FORMAT_SPECS: Record<
   StoryVideoFormat,
   { id: StoryVideoFormat; label: string; shortLabel: string; width: number; height: number }
 > = {
-  "9:16": { id: "9:16", label: "IG Story / Reels (9:16)", shortLabel: "9:16 Story", width: 720, height: 1280 },
-  "4:3": { id: "4:3", label: "Landscape Card (4:3)", shortLabel: "4:3 Landscape", width: 1200, height: 900 },
-  "3:4": { id: "3:4", label: "IG Feed Classic (3:4)", shortLabel: "3:4 Feed", width: 900, height: 1200 },
+  "9:16": { id: "9:16", label: "Story / Reels (9:16)", shortLabel: "9:16 Story", width: 720, height: 1280 },
+  "4:3": { id: "4:3", label: "Landscape (4:3)", shortLabel: "4:3 Landscape", width: 1200, height: 900 },
+  "3:4": { id: "3:4", label: "Feed Portrait (3:4)", shortLabel: "3:4 Feed", width: 900, height: 1200 },
 };
 
 export interface AnimatedStoryOptions {
@@ -33,6 +32,9 @@ export interface AnimatedStoryOptions {
   format: StoryVideoFormat;
   vehicle?: TravelVehicle;
   customAudioFile?: File | null;
+  realTrackTitle?: string | null;
+  realTrackArtist?: string | null;
+  realTrackPreviewUrl?: string | null;
   cityA?: string;
   pointA?: GeoPoint;
   cityB?: string;
@@ -50,8 +52,12 @@ export interface LoadedStoryAssets {
   distanceKm: number;
   vehicle: TravelVehicle;
   track: TrackManifest;
+  realTrackLabel?: string;
   format: StoryVideoFormat;
   stripTheme: StripPaperTheme;
+  tileSet: LoadedTileSet | null;
+  contextA: CityLiveContext | null;
+  contextB: CityLiveContext | null;
   createdAt?: string;
 }
 
@@ -65,6 +71,21 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+async function fetchCityContextQuietly(point: GeoPoint): Promise<CityLiveContext | null> {
+  if (typeof fetch === "undefined") return null;
+  try {
+    const res = await fetch(`/api/city-context?lat=${point.lat}&lng=${point.lng}`);
+    if (!res.ok) return null;
+    const data = (await res.json()) as CityLiveContext;
+    if (typeof data.tempC === "number" && typeof data.localTime === "string") {
+      return data;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function drawCover(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -73,7 +94,7 @@ function drawCover(
   dw: number,
   dh: number,
 ): void {
-  const sr = img.naturalWidth / img.naturalHeight;
+  const sr = img.naturalWidth / Math.max(1, img.naturalHeight);
   const dr = dw / dh;
   let sx = 0;
   let sy = 0;
@@ -97,26 +118,7 @@ function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
 }
 
-function drawStar(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const angle = (i * Math.PI) / 5 - Math.PI / 2;
-    const rad = i % 2 === 0 ? r : r * 0.42;
-    const px = cx + Math.cos(angle) * rad;
-    const py = cy + Math.sin(angle) * rad;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-  ctx.fill();
-}
-
 export async function preloadStoryAssets(opts: AnimatedStoryOptions): Promise<LoadedStoryAssets> {
-  const [leftImgs, rightImgs] = await Promise.all([
-    Promise.all(opts.leftUrls.map(loadImage)),
-    Promise.all(opts.rightUrls.map(loadImage)),
-  ]);
-
   const fallbackA = findCityByName(opts.cityA ?? "") ?? { name: "Jakarta", lat: -6.21, lng: 106.85 };
   const fallbackB = findCityByName(opts.cityB ?? "") ?? { name: "Tokyo", lat: 35.68, lng: 139.69 };
 
@@ -126,6 +128,21 @@ export async function preloadStoryAssets(opts: AnimatedStoryOptions): Promise<Lo
   const pointB = opts.pointB ?? { lat: fallbackB.lat, lng: fallbackB.lng };
   const distanceKm = calculateHaversineKm(pointA, pointB);
   const vehicle = opts.vehicle ?? recommendVehicleForDistance(distanceKm);
+  const spec = VIDEO_FORMAT_SPECS[opts.format];
+
+  const [leftImgs, rightImgs, tileSet, contextA, contextB] = await Promise.all([
+    Promise.all(opts.leftUrls.map(loadImage)),
+    Promise.all(opts.rightUrls.map(loadImage)),
+    preloadRealMapTiles(pointA, pointB, spec.width - 72, Math.round(spec.height * 0.56)).catch(() => null),
+    fetchCityContextQuietly(pointA),
+    fetchCityContextQuietly(pointB),
+  ]);
+
+  const realTrackLabel = opts.realTrackTitle
+    ? opts.realTrackArtist
+      ? `${opts.realTrackTitle} — ${opts.realTrackArtist}`
+      : opts.realTrackTitle
+    : undefined;
 
   return {
     leftImgs,
@@ -137,8 +154,12 @@ export async function preloadStoryAssets(opts: AnimatedStoryOptions): Promise<Lo
     distanceKm,
     vehicle,
     track: opts.track,
+    realTrackLabel,
     format: opts.format,
     stripTheme: opts.stripTheme,
+    tileSet,
+    contextA,
+    contextB,
     createdAt: opts.createdAt,
   };
 }
@@ -156,9 +177,9 @@ function drawCollageStripOnCanvas(
   alpha = 1,
 ): number {
   const theme = STRIP_THEMES[assets.stripTheme] ?? STRIP_THEMES["rosy-paper"];
-  const padX = Math.round(stripW * 0.042);
+  const padX = Math.round(stripW * 0.045);
   const padTop = padX;
-  const rowGap = Math.round(stripW * 0.028);
+  const rowGap = Math.round(stripW * 0.026);
   const halfW = (stripW - padX * 2) / 2;
   const rowH = Math.round(halfW * 0.92);
   const footerH = Math.round(stripW * 0.13);
@@ -166,15 +187,21 @@ function drawCollageStripOnCanvas(
 
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.shadowColor = "rgba(45, 28, 26, 0.22)";
-  ctx.shadowBlur = 40;
-  ctx.shadowOffsetY = 16;
+  ctx.shadowColor = "rgba(15, 23, 42, 0.14)";
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 14;
   ctx.fillStyle = theme.paperBg;
-  ctx.fillRect(x, y, stripW, stripH);
+  ctx.beginPath();
+  ctx.roundRect(x, y, stripW, stripH, 8);
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.strokeStyle = "rgba(15, 23, 42, 0.07)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
   ctx.restore();
 
   for (let row = 0; row < 4; row++) {
-    const rowReveal = easeOutQuint(clamp01((timeSec - (revealStartSec + row * 0.22)) / 0.55));
+    const rowReveal = easeOutQuint(clamp01((timeSec - (revealStartSec + row * 0.2)) / 0.52));
     const ry = y + padTop + row * (rowH + rowGap);
 
     ctx.save();
@@ -199,17 +226,18 @@ function drawCollageStripOnCanvas(
   ctx.font = `500 ${Math.max(11, Math.round(stripW * 0.028))}px "JetBrains Mono", ui-monospace, monospace`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
-  ctx.fillText(`${BRAND.shortMark} ★`, x + padX, footY);
+  ctx.fillText(BRAND.wordmark, x + padX, footY);
   ctx.textAlign = "right";
-  ctx.fillText(`IG ${BRAND.creditHandle}`, x + stripW - padX, footY);
+  ctx.fillText(`${assets.cityA} — ${assets.cityB}`, x + stripW - padX, footY);
   ctx.restore();
 
   return stripH;
 }
 
 /**
- * Renders a single frame across ALL 3 supported formats (9:16 IG Story, 4:3 Landscape, 3:4 Feed)
- * with cute vehicle map animation + song-specific kinetic lyric motion graphics + 2x4 collage!
+ * Calm editorial animated story renderer:
+ * Phase 1 (0.0s -> 5.4s): Real CartoDB Voyager animated map + couple photo pins + Apple Maps Bottom Sheet
+ * Phase 2 (5.0s -> 10.0s): Smooth reveal of the 2x4 film strip + quiet caption
  */
 export function drawAnimatedStoryFrame(
   ctx: CanvasRenderingContext2D,
@@ -218,152 +246,100 @@ export function drawAnimatedStoryFrame(
   timeSec: number,
   assets: LoadedStoryAssets,
 ): void {
-  const sym = getVehicleSymbol(assets.vehicle);
   const cueIdx = Math.min(3, Math.floor((timeSec / STORY_VIDEO_DURATION_SEC) * 4));
-  const cueDur = STORY_VIDEO_DURATION_SEC / 4;
-  const localCueP = clamp01((timeSec - cueIdx * cueDur) / cueDur);
   const currentLyric = assets.track.storyMotionLines[cueIdx];
+  const songLabel = assets.realTrackLabel ?? assets.track.title;
 
-  // Warm Sketchbook Cream Canvas (#FBF6EE) matching the Milo-Doodle x Google Maps theme
-  ctx.fillStyle = "#FBF6EE";
+  // Serene warm stone editorial canvas (#F6F5F2)
+  ctx.fillStyle = "#F6F5F2";
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle decorative pastel blobs in corners for playful non-stiff warmth
-  ctx.save();
-  ctx.fillStyle = "rgba(255, 216, 107, 0.24)";
-  ctx.beginPath();
-  ctx.arc(w - 40, 60, 120, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255, 107, 123, 0.14)";
-  ctx.beginPath();
-  ctx.arc(36, h - 70, 130, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  // ================= PORTRAIT 9:16 (IG STORY) & 3:4 (FEED) =================
+  const isFeed34 = assets.format === "3:4";
+  const isLandscape = assets.format === "4:3";
 
-  ctx.strokeStyle = "rgba(30, 36, 48, 0.08)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(18, 18, w - 36, h - 36);
-
-  // ================= LANDSCAPE 4:3 EDITORIAL POSTCARD LAYOUT (1200x900) =================
-  if (assets.format === "4:3") {
-    // Top editorial header bar
-    ctx.fillStyle = "#7A6E6C";
-    ctx.font = '500 16px "JetBrains Mono", ui-monospace, monospace';
+  if (isLandscape) {
+    ctx.fillStyle = "#71717A";
+    ctx.font = '500 14px "JetBrains Mono", monospace';
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(`${BRAND.wordmark} ★`, 44, 50);
+    ctx.fillText(BRAND.wordmark, 44, 44);
     ctx.textAlign = "right";
-    ctx.fillText(`♪ ${assets.track.title.toUpperCase()} · IG ${BRAND.creditHandle}`, w - 44, 50);
+    ctx.fillText(songLabel, w - 44, 44);
 
-    // Left Column (x=44..720): Headline + Animated Cute Map + Kinetic Lyric Motion Graph!
-    const leftX = 44;
-    const leftW = 684;
-    const introEase = easeOutQuint(clamp01(timeSec / 0.85));
-
-    ctx.save();
-    ctx.fillStyle = "#171616";
-    drawStar(ctx, leftX + 14, 108, 12);
-    ctx.font = '900 50px "Barlow Condensed", "Arial Narrow", sans-serif';
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText("TWO CITIES, ONE FRAME", leftX + 36, 111 + (1 - introEase) * 14);
-
-    ctx.fillStyle = "#7A6E6C";
-    ctx.font = '600 15px "JetBrains Mono", ui-monospace, monospace';
-    ctx.fillText(
-      `${assets.cityA.toUpperCase()}  ${sym}  ${assets.cityB.toUpperCase()}  ·  ${formatDistanceKm(assets.distanceKm)}  ·  ${estimateTravelDuration(assets.distanceKm, assets.vehicle).toUpperCase()}`,
-      leftX,
-      154,
-    );
-    ctx.restore();
-
-    const mapProgress = clamp01((timeSec - 0.5) / 6.2);
+    const mapProgress = clamp01((timeSec - 0.35) / 6.2);
     drawEditorialFlightMap(ctx, {
-      x: leftX,
-      y: 180,
-      width: leftW,
-      height: 492,
+      x: 44,
+      y: 78,
+      width: 684,
+      height: 740,
       cityA: assets.cityA,
       pointA: assets.pointA,
       cityB: assets.cityB,
       pointB: assets.pointB,
-      progress: mapProgress,
+      distanceKm: assets.distanceKm,
       vehicle: assets.vehicle,
-      radius: 20,
-      showHud: true,
+      progress: mapProgress,
+      tileSet: assets.tileSet,
+      avatarA: assets.leftImgs[0] ?? null,
+      avatarB: assets.rightImgs[0] ?? null,
+      contextA: assets.contextA,
+      contextB: assets.contextB,
     });
 
-    // Kinetic Lyric Motion Graph Stage below Map (Landscape Left Column)
-    drawKineticLyricMotionGraph(ctx, {
-      x: leftX,
-      y: 748,
-      width: leftW,
-      line: currentLyric,
-      localProgress: localCueP,
-      style: assets.track.motionStyle,
-      accentHex: assets.track.accentHex,
-      fontSize: 34,
-      timeSec,
-    });
+    const stripEnter = easeOutQuint(clamp01((timeSec - 0.7) / 1.0));
+    drawCollageStripOnCanvas(ctx, w - 418, 92 + (1 - stripEnter) * 48, 374, assets, 1.1, timeSec, stripEnter);
 
-    // Right Column: Enlarged 2x4 Monochrome Photostrip Collage sliding up smoothly
-    const stripEnter = easeOutQuint(clamp01((timeSec - 0.8) / 1.1));
-    const stripW = 368;
-    const stripX = w - stripW - 50;
-    const stripY = 92 + (1 - stripEnter) * 70;
-    drawCollageStripOnCanvas(ctx, stripX, stripY, stripW, assets, 1.3, timeSec, stripEnter);
-
-    // Subtle footer line
-    ctx.fillStyle = "#7A6E6C";
-    ctx.font = '500 13px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillStyle = "#71717A";
+    ctx.font = '500 13px "JetBrains Mono", monospace';
     ctx.textAlign = "left";
-    ctx.fillText(`${BRAND.wordmark} · IG ${BRAND.creditHandle}`, 44, h - 36);
+    ctx.fillText(`${BRAND.appName} · ${BRAND.creditHandle}`, 44, h - 34);
     return;
   }
 
-  // ================= PORTRAIT 9:16 (IG STORY) & 3:4 (FEED) LAYOUT =================
-  const isFeed34 = assets.format === "3:4";
-
+  // Minimal editorial top header
   ctx.save();
-  ctx.fillStyle = "#7A6E6C";
-  ctx.font = `500 ${isFeed34 ? 17 : 18}px "JetBrains Mono", ui-monospace, monospace`;
+  ctx.fillStyle = "#71717A";
+  ctx.font = `500 ${isFeed34 ? 15 : 16}px "JetBrains Mono", monospace`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(`${BRAND.wordmark} · ♪ ${assets.track.title}`, w / 2, isFeed34 ? 54 : 68);
+  ctx.fillText(
+    `${BRAND.wordmark}  ·  ${songLabel.length > 34 ? `${songLabel.slice(0, 33)}…` : songLabel}`,
+    w / 2,
+    isFeed34 ? 46 : 60,
+  );
   ctx.restore();
 
-  // ---- PHASE 1 & 2: CUTE VEHICLE MAP SCENE (0.0s -> 5.6s) ----
-  const mapSceneFadeOut = timeSec > 5.0 ? 1 - easeOutQuint(clamp01((timeSec - 5.0) / 0.72)) : 1;
+  // ---- PHASE 1: REAL MAP JOURNEY (0.0s -> 5.6s) ----
+  const mapSceneFadeOut = timeSec > 5.0 ? 1 - easeOutQuint(clamp01((timeSec - 5.0) / 0.65)) : 1;
 
   if (mapSceneFadeOut > 0.01) {
     ctx.save();
     ctx.globalAlpha = mapSceneFadeOut;
 
-    const introEase = easeOutQuint(clamp01(timeSec / 0.9));
-    const headY = (isFeed34 ? 118 : 138) + (1 - introEase) * 20;
+    const introEase = easeOutQuint(clamp01(timeSec / 0.85));
+    const headY = (isFeed34 ? 90 : 112) + (1 - introEase) * 14;
 
-    ctx.fillStyle = "#171616";
-    drawStar(ctx, w / 2, headY - 28, 13);
-
-    ctx.font = `900 ${isFeed34 ? 54 : 56}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+    ctx.fillStyle = "#18181B";
+    ctx.font = `400 ${isFeed34 ? 48 : 50}px "Instrument Serif", Georgia, serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillText("TWO CITIES, ONE FRAME", w / 2, headY);
+    ctx.fillText(`${assets.cityA} to ${assets.cityB}`, w / 2, headY);
 
-    ctx.fillStyle = "#7A6E6C";
-    ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillStyle = "#71717A";
+    ctx.font = '500 15px "JetBrains Mono", monospace';
     ctx.fillText(
-      `${assets.cityA.toUpperCase()}  ${sym}  ${assets.cityB.toUpperCase()}`,
+      `${formatDistanceKm(assets.distanceKm)}  ·  ${estimateTravelDuration(assets.distanceKm, assets.vehicle)}`,
       w / 2,
-      headY + 62,
+      headY + 56,
     );
 
-    const mapEnter = easeOutQuint(clamp01((timeSec - 0.3) / 0.8));
-    const travelProgress = clamp01((timeSec - 0.95) / 3.85);
-    const mapX = isFeed34 ? 56 : 44;
+    const mapEnter = easeOutQuint(clamp01((timeSec - 0.25) / 0.75));
+    const travelProgress = clamp01((timeSec - 0.75) / 4.05);
+    const mapX = isFeed34 ? 50 : 38;
     const mapW = w - mapX * 2;
-    const mapH = isFeed34 ? 610 : 620;
-    const mapY = (isFeed34 ? 236 : 272) + (1 - mapEnter) * 40;
+    const mapH = isFeed34 ? 730 : 790;
+    const mapY = (isFeed34 ? 196 : 220) + (1 - mapEnter) * 28;
 
     ctx.save();
     ctx.globalAlpha = mapSceneFadeOut * mapEnter;
@@ -376,88 +352,77 @@ export function drawAnimatedStoryFrame(
       pointA: assets.pointA,
       cityB: assets.cityB,
       pointB: assets.pointB,
-      progress: travelProgress,
+      distanceKm: assets.distanceKm,
       vehicle: assets.vehicle,
-      radius: 22,
-      showHud: true,
+      progress: travelProgress,
+      tileSet: assets.tileSet,
+      avatarA: assets.leftImgs[0] ?? null,
+      avatarB: assets.rightImgs[0] ?? null,
+      contextA: assets.contextA,
+      contextB: assets.contextB,
     });
     ctx.restore();
 
-    // Live Kinetic Lyric Motion Graph below Map!
-    drawKineticLyricMotionGraph(ctx, {
-      x: 36,
-      y: mapY + mapH + (isFeed34 ? 92 : 122),
-      width: w - 72,
-      line: currentLyric,
-      localProgress: localCueP,
-      style: assets.track.motionStyle,
-      accentHex: assets.track.accentHex,
-      fontSize: isFeed34 ? 36 : 34,
-      timeSec,
-    });
+    // Subtle editorial caption below map
+    ctx.fillStyle = "#52525B";
+    ctx.font = `italic 400 ${isFeed34 ? 26 : 28}px "Instrument Serif", Georgia, serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(currentLyric.toLowerCase(), w / 2, Math.min(h - 92, mapY + mapH + 54));
 
     ctx.restore();
   }
 
-  // ---- PHASE 3: COLLAGE PHOTOSTRIP + KINETIC LYRIC FINALE (5.0s -> 10.0s) ----
+  // ---- PHASE 2: CALM EDITORIAL PHOTOSTRIP REVEAL (5.0s -> 10.0s) ----
   if (timeSec >= 5.0) {
-    const tCollage = clamp01((timeSec - 5.0) / 1.1);
-    const enter = easeOutQuint(tCollage);
-
+    const enter = easeOutQuint(clamp01((timeSec - 5.0) / 1.0));
     ctx.save();
     ctx.globalAlpha = enter;
 
-    const pillW = Math.min(w - 110, 620);
-    const pillH = 58;
+    const pillW = Math.min(w - 96, 540);
+    const pillH = 48;
     const pillX = (w - pillW) / 2;
-    const pillY = (isFeed34 ? 86 : 102) + (1 - enter) * 16;
+    const pillY = (isFeed34 ? 80 : 96) + (1 - enter) * 14;
 
-    ctx.fillStyle = "#FAF8F7";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
     ctx.beginPath();
-    ctx.roundRect(pillX, pillY, pillW, pillH, 29);
+    ctx.roundRect(pillX, pillY, pillW, pillH, 24);
     ctx.fill();
-    ctx.strokeStyle = "rgba(23, 22, 22, 0.16)";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.08)";
+    ctx.lineWidth = 1;
     ctx.stroke();
 
-    ctx.fillStyle = "#171616";
-    ctx.font = '800 25px "Barlow Condensed", "Arial Narrow", sans-serif';
+    ctx.fillStyle = "#18181B";
+    ctx.font = '600 16px "Plus Jakarta Sans", -apple-system, sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(
-      `★  ${assets.cityA.toUpperCase()}  ${sym}  ${assets.cityB.toUpperCase()}  ·  ${formatDistanceKm(assets.distanceKm)}`,
+      `${assets.cityA}  —  ${assets.cityB}   ·   ${formatDistanceKm(assets.distanceKm)}`,
       w / 2,
-      pillY + pillH / 2 + 1,
+      pillY + pillH / 2,
     );
 
-    const stripW = isFeed34 ? 426 : 428;
+    const stripW = isFeed34 ? 426 : 436;
     const stripX = (w - stripW) / 2;
-    const stripY = (isFeed34 ? 164 : 182) + (1 - enter) * 105;
-    const stripH = drawCollageStripOnCanvas(ctx, stripX, stripY, stripW, assets, 5.3, timeSec, enter);
+    const stripY = (isFeed34 ? 150 : 172) + (1 - enter) * 68;
+    const stripH = drawCollageStripOnCanvas(ctx, stripX, stripY, stripW, assets, 5.25, timeSec, enter);
 
-    // Kinetic Lyric Motion Graph below Collage Strip!
-    drawKineticLyricMotionGraph(ctx, {
-      x: 34,
-      y: Math.min(h - 94, stripY + stripH + (isFeed34 ? 62 : 84)),
-      width: w - 68,
-      line: currentLyric,
-      localProgress: localCueP,
-      style: assets.track.motionStyle,
-      accentHex: assets.track.accentHex,
-      fontSize: isFeed34 ? 32 : 30,
-      timeSec,
-    });
+    ctx.fillStyle = "#52525B";
+    ctx.font = `italic 400 ${isFeed34 ? 26 : 28}px "Instrument Serif", Georgia, serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(currentLyric.toLowerCase(), w / 2, Math.min(h - 86, stripY + stripH + 46));
 
     ctx.restore();
   }
 
-  // Persistent Bottom Credit
+  // Quiet bottom signature
   ctx.save();
-  ctx.fillStyle = "#7A6E6C";
-  ctx.font = '500 15px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillStyle = "#A1A1AA";
+  ctx.font = '500 13px "JetBrains Mono", monospace';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(`${BRAND.wordmark} · IG ${BRAND.creditHandle}`, w / 2, h - 38);
+  ctx.fillText(`${BRAND.appName}  ·  ${BRAND.creditHandle}`, w / 2, h - 34);
   ctx.restore();
 }
 
@@ -478,10 +443,6 @@ export function pickSupportedVideoMime(): { mimeType: string; extension: "mp4" |
   return { mimeType: "", extension: "webm" };
 }
 
-/**
- * Generates & downloads the 10-second animated video (9:16, 4:3 Landscape, or 3:4 Feed)
- * directly on the user's device with ZERO bytes saved to server storage.
- */
 export async function exportAnimatedStoryVideo(
   opts: AnimatedStoryOptions,
   filenamePrefix: string,
@@ -497,7 +458,7 @@ export async function exportAnimatedStoryVideo(
   if (!ctx) throw new Error("Canvas 2D unavailable");
 
   if (typeof canvas.captureStream !== "function" || typeof MediaRecorder === "undefined") {
-    throw new Error("Video recording is not supported in this browser. Try Chrome or Safari 16+.");
+    throw new Error("Ekspor video belum didukung di browser ini. Coba buka di Safari 16+ atau Chrome.");
   }
 
   const videoStream = canvas.captureStream(30);
@@ -505,6 +466,7 @@ export async function exportAnimatedStoryVideo(
     opts.track,
     STORY_VIDEO_DURATION_SEC,
     opts.customAudioFile,
+    opts.realTrackPreviewUrl,
   );
   const tracks: MediaStreamTrack[] = [...videoStream.getVideoTracks()];
   if (soundtrack) {
@@ -515,7 +477,7 @@ export async function exportAnimatedStoryVideo(
   const { mimeType, extension } = pickSupportedVideoMime();
   const recorder = new MediaRecorder(
     combinedStream,
-    mimeType ? { mimeType, videoBitsPerSecond: 4_800_000 } : { videoBitsPerSecond: 4_800_000 },
+    mimeType ? { mimeType, videoBitsPerSecond: 5_000_000 } : { videoBitsPerSecond: 5_000_000 },
   );
 
   const chunks: BlobPart[] = [];
@@ -527,7 +489,7 @@ export async function exportAnimatedStoryVideo(
     recorder.onstop = () => {
       resolve(new Blob(chunks, { type: mimeType || `video/${extension}` }));
     };
-    recorder.onerror = () => reject(new Error("Video encoding interrupted"));
+    recorder.onerror = () => reject(new Error("Proses perekaman video terhenti"));
   });
 
   recorder.start(250);
