@@ -301,15 +301,16 @@ export function drawPromoVideoFrame(
     ctx.globalAlpha = fadeOut * eSol;
     ctx.textAlign = "center";
     ctx.fillStyle = "#171616";
-    ctx.font = `900 ${isVertical ? 82 : 84}px "Barlow Condensed", sans-serif`;
-    ctx.fillText("4 POSES · 1 SONG · 2 CITIES", w / 2, isVertical ? h * 0.58 : h * 0.64);
+    ctx.font = `900 ${isVertical ? 58 : 78}px "Barlow Condensed", sans-serif`;
+    ctx.fillText("4 POSES · 1 SONG · 2 CITIES", w / 2, isVertical ? h * 0.58 : h * 0.64, w - 96);
 
     ctx.fillStyle = "#473F3E";
-    ctx.font = `500 ${isVertical ? 23 : 22}px "Plus Jakarta Sans", sans-serif`;
+    ctx.font = `500 ${isVertical ? 22 : 22}px "Plus Jakarta Sans", sans-serif`;
     ctx.fillText(
       "No app install. No signup. Just one 24-hour link.",
       w / 2,
-      isVertical ? h * 0.66 : h * 0.74,
+      isVertical ? h * 0.655 : h * 0.74,
+      w - 96,
     );
 
     ctx.globalAlpha = fadeOut * easeOutQuint((local - 2.0) / 0.7);
@@ -449,13 +450,13 @@ export function drawPromoVideoFrame(
         height: mapH,
         cityA: promoVehicle === "plane" ? "Jakarta" : "Jakarta",
         pointA: { lat: -6.21, lng: 106.85 },
-        cityB: promoVehicle === "plane" ? "Tokyo" : promoVehicle === "car" ? "Bandung" : "Bogor",
+        cityB: promoVehicle === "plane" ? "Tokyo" : promoVehicle === "car" ? "Surabaya" : "Bandung",
         pointB:
           promoVehicle === "plane"
             ? { lat: 35.68, lng: 139.69 }
             : promoVehicle === "car"
-              ? { lat: -6.91, lng: 107.61 }
-              : { lat: -6.6, lng: 106.8 },
+              ? { lat: -7.25, lng: 112.75 }
+              : { lat: -6.91, lng: 107.61 },
         progress: flightP,
         vehicle: promoVehicle,
         radius: 22,

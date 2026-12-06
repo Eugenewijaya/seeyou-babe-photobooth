@@ -473,8 +473,9 @@ export function drawEditorialFlightMap(
   const minLatRaw = Math.min(pointA.lat, pointB.lat);
   const maxLatRaw = Math.max(pointA.lat, pointB.lat);
 
-  const spanLng = Math.max(12, (maxLngRaw - minLngRaw) * 1.9);
-  const spanLat = Math.max(10, (maxLatRaw - minLatRaw) * 2.1);
+  const minSpan = vehicle === "plane" ? 12 : 3.2;
+  const spanLng = Math.max(minSpan, (maxLngRaw - minLngRaw) * 1.9);
+  const spanLat = Math.max(minSpan * 0.85, (maxLatRaw - minLatRaw) * 2.1);
   const centerLng = (minLngRaw + maxLngRaw) / 2;
   const centerY = (mercatorY(minLatRaw) + mercatorY(maxLatRaw)) / 2;
 
