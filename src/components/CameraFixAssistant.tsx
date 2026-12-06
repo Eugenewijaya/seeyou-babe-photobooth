@@ -188,7 +188,7 @@ export function CameraFixAssistant({
           aria-expanded={isOpen}
           data-testid="btn-camera-fix-toggle"
         >
-          {isProblem ? "⚠️ Fix Hitam" : isOpen ? "Tutup Fix" : "🛠️ Fix"}
+          {isProblem ? "⚠️ Fix Hitam" : isOpen ? "✕ Tutup" : "🛠️ Fix"}
         </button>
       </div>
 

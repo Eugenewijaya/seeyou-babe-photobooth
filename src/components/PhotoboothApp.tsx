@@ -1702,20 +1702,23 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               </button>
             </div>
 
-            {finalViewTab === "story-video" && finalUrls ? (
-              <FlightStoryPreview
-                leftUrls={finalUrls.leftUrls}
-                rightUrls={finalUrls.rightUrls}
-                stripTheme={stripTheme}
-                track={activeTrack}
-                cityA={resolvedGeo.cityA}
-                pointA={resolvedGeo.pointA}
-                cityB={resolvedGeo.cityB}
-                pointB={resolvedGeo.pointB}
-                createdAt={booth?.completedAt ?? booth?.createdAt}
-                boothId={booth?.id}
-              />
-            ) : (
+            {finalUrls && (
+              <div style={{ display: finalViewTab === "story-video" ? "block" : "none" }}>
+                <FlightStoryPreview
+                  leftUrls={finalUrls.leftUrls}
+                  rightUrls={finalUrls.rightUrls}
+                  stripTheme={stripTheme}
+                  track={activeTrack}
+                  cityA={resolvedGeo.cityA}
+                  pointA={resolvedGeo.pointA}
+                  cityB={resolvedGeo.cityB}
+                  pointB={resolvedGeo.pointB}
+                  createdAt={booth?.completedAt ?? booth?.createdAt}
+                  boothId={booth?.id}
+                />
+              </div>
+            )}
+            {(finalViewTab === "strip" || !finalUrls) && (
               <Photostrip
                 leftFrames={leftDisplayFrames}
                 rightFrames={rightDisplayFrames}
