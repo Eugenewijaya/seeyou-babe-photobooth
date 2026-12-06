@@ -23,7 +23,7 @@ export interface FlightMapDrawOptions {
   vehicle?: TravelVehicle;
   /** Border radius of the map card */
   radius?: number;
-  /** Show bottom distance HUD overlay inside the map card */
+  /** Show bottom Google/Apple Maps Directions sheet overlay inside the map card */
   showHud?: boolean;
 }
 
@@ -105,6 +105,7 @@ function drawHeart(
   ctx.restore();
 }
 
+/** Authentic Google Maps teardrop pin with crisp white rim & heart center */
 function drawGoogleMapPin(
   ctx: CanvasRenderingContext2D,
   px: number,
@@ -116,45 +117,79 @@ function drawGoogleMapPin(
   ctx.translate(px, py);
   ctx.scale(scale, scale);
 
-  ctx.fillStyle = "rgba(23, 22, 22, 0.22)";
+  // Crisp drop shadow
+  ctx.fillStyle = "rgba(30, 36, 48, 0.25)";
   ctx.beginPath();
-  ctx.ellipse(0, 1, 7, 3, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 1.5, 8.5, 3.4, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.bezierCurveTo(-11, -10, -13, -24, 0, -24);
-  ctx.bezierCurveTo(13, -24, 11, -10, 0, 0);
+  ctx.bezierCurveTo(-12, -11, -14.5, -26, 0, -26);
+  ctx.bezierCurveTo(14.5, -26, 12, -11, 0, 0);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = "#FAF8F7";
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.lineWidth = 2.2;
   ctx.stroke();
 
-  // Tiny cute white heart inside the pin!
-  drawHeart(ctx, 0, -13.5, 0.56, "#FAF8F7");
+  // Inner crisp white circle + micro heart
+  ctx.fillStyle = "#FFFFFF";
+  ctx.beginPath();
+  ctx.arc(0, -15, 5.4, 0, Math.PI * 2);
+  ctx.fill();
+  drawHeart(ctx, 0, -13.8, 0.42, color);
   ctx.restore();
 }
 
+/** Playful Google-Maps-style highway shield badge (e.g. "88", "AH1", "C3") */
+function drawHighwayShield(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  code: string,
+  isExpress = false,
+): void {
+  ctx.save();
+  ctx.font = '700 9.5px "Plus Jakarta Sans", system-ui, sans-serif';
+  const tw = Math.max(18, ctx.measureText(code).width + 10);
+  const th = 15;
+  drawRoundedRectPath(ctx, cx - tw / 2, cy - th / 2, tw, th, 4);
+  ctx.fillStyle = isExpress ? "#FFFDF5" : "#FFFFFF";
+  ctx.fill();
+  ctx.strokeStyle = isExpress ? "#D49B2A" : "#8E96A4";
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+  ctx.fillStyle = "#2F3744";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(code, cx, cy + 0.5);
+  ctx.restore();
+}
+
+/** Playful cute airplane with bouncy altitude shadow & rosy heart wing decal */
 function drawAirplane(
   ctx: CanvasRenderingContext2D,
   px: number,
   py: number,
   angleRad: number,
+  progress: number,
   scale = 1,
 ): void {
+  const bob = Math.sin(progress * Math.PI * 10) * 1.8;
+  const bank = Math.sin(progress * Math.PI * 10) * 0.05;
   ctx.save();
-  ctx.translate(px, py);
-  ctx.rotate(angleRad);
+  ctx.translate(px, py + bob);
+  ctx.rotate(angleRad + bank);
   ctx.scale(scale, scale);
 
-  // Altitude shadow
+  // Altitude ground shadow
   ctx.save();
-  ctx.translate(4, 11);
-  ctx.fillStyle = "rgba(23, 22, 22, 0.16)";
+  ctx.translate(5, 13);
+  ctx.fillStyle = "rgba(26, 115, 232, 0.22)";
   ctx.beginPath();
-  ctx.moveTo(18, 0);
+  ctx.moveTo(19, 0);
   ctx.lineTo(-4, -4);
   ctx.lineTo(-14, -18);
   ctx.lineTo(-9, -2);
@@ -168,40 +203,40 @@ function drawAirplane(
   ctx.fill();
   ctx.restore();
 
-  // Crisp editorial airplane
-  ctx.fillStyle = "#171616";
-  ctx.strokeStyle = "#FAF8F7";
-  ctx.lineWidth = 1.6;
+  // Crisp bright white jet with dark ink outline (pops over Google Maps blue & green!)
+  ctx.fillStyle = "#FFFFFF";
+  ctx.strokeStyle = "#1E2430";
+  ctx.lineWidth = 2.0;
   ctx.beginPath();
-  ctx.moveTo(19, 0);
-  ctx.quadraticCurveTo(12, -3.5, 3, -3.5);
-  ctx.lineTo(-7, -18);
-  ctx.lineTo(-11, -18);
-  ctx.lineTo(-6, -3.2);
-  ctx.lineTo(-14, -3);
-  ctx.lineTo(-18, -8);
-  ctx.lineTo(-20.5, -8);
+  ctx.moveTo(20, 0);
+  ctx.quadraticCurveTo(13, -4, 3.5, -3.8);
+  ctx.lineTo(-7, -19);
+  ctx.lineTo(-11.5, -19);
+  ctx.lineTo(-6, -3.4);
+  ctx.lineTo(-14.5, -3.2);
+  ctx.lineTo(-18.5, -8.5);
+  ctx.lineTo(-21, -8.5);
   ctx.lineTo(-18, 0);
-  ctx.lineTo(-20.5, 8);
-  ctx.lineTo(-18, 8);
-  ctx.lineTo(-14, 3);
-  ctx.lineTo(-6, 3.2);
-  ctx.lineTo(-11, 18);
-  ctx.lineTo(-7, 18);
-  ctx.lineTo(3, 3.5);
-  ctx.quadraticCurveTo(12, 3.5, 19, 0);
+  ctx.lineTo(-21, 8.5);
+  ctx.lineTo(-18.5, 8.5);
+  ctx.lineTo(-14.5, 3.2);
+  ctx.lineTo(-6, 3.4);
+  ctx.lineTo(-11.5, 19);
+  ctx.lineTo(-7, 19);
+  ctx.lineTo(3.5, 3.8);
+  ctx.quadraticCurveTo(13, 4, 20, 0);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Cute rosy heart decal on fuselage
-  drawHeart(ctx, 1, 0.5, 0.34, "#C86D73");
+  // Cute coral heart decal on fuselage
+  drawHeart(ctx, 2, 0.5, 0.42, "#FF4D6D");
   ctx.restore();
 }
 
 /**
- * Adorable retro lovestruck roadtrip car with bouncy suspension, roof luggage,
- * trailing heart balloon, and puffing heart exhaust!
+ * Adorable retro lovestruck coral-red car with elastic squash-and-stretch bounce,
+ * sunny yellow suitcase, trailing heart balloon, and puffing pink hearts!
  */
 function drawCuteLovestruckCar(
   ctx: CanvasRenderingContext2D,
@@ -212,8 +247,11 @@ function drawCuteLovestruckCar(
   scale = 1,
 ): void {
   const facingLeft = tx < 0;
-  const bounceY = Math.abs(Math.sin(progress * Math.PI * 18)) * -2.8;
-  const tilt = Math.sin(progress * Math.PI * 18) * 0.05;
+  const bouncePhase = Math.abs(Math.sin(progress * Math.PI * 16));
+  const bounceY = bouncePhase * -3.6;
+  const squashX = 1 + (1 - bouncePhase) * 0.04;
+  const stretchY = 1 + bouncePhase * 0.05;
+  const tilt = Math.sin(progress * Math.PI * 16) * 0.06;
 
   ctx.save();
   ctx.translate(px, py - 4);
@@ -221,96 +259,85 @@ function drawCuteLovestruckCar(
   ctx.scale(scale, scale);
 
   // Soft ground shadow
-  ctx.fillStyle = "rgba(23, 22, 22, 0.18)";
+  ctx.fillStyle = "rgba(30, 36, 48, 0.22)";
   ctx.beginPath();
-  ctx.ellipse(0, 12, 20, 4.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 13, 21 - bouncePhase * 2, 4.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Trailing floating love balloon string + heart behind car!
-  const balloonSway = Math.sin(progress * Math.PI * 10) * 4;
-  ctx.strokeStyle = "#7A6E6C";
-  ctx.lineWidth = 1.2;
+  // Trailing floating heart balloon
+  const balloonSway = Math.sin(progress * Math.PI * 10) * 4.5;
+  ctx.strokeStyle = "#1E2430";
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.moveTo(-18, 2 + bounceY);
-  ctx.quadraticCurveTo(-28, -8, -32 + balloonSway, -17);
+  ctx.moveTo(-19, 2 + bounceY);
+  ctx.quadraticCurveTo(-29, -9, -34 + balloonSway, -19);
   ctx.stroke();
-  drawHeart(ctx, -32 + balloonSway, -19, 1.05, "#C86D73");
+  drawHeart(ctx, -34 + balloonSway, -21, 1.2, "#FF4D6D");
 
   // Cute puff-heart exhaust behind bumper
   const puffPhase = (progress * 14) % 1;
   ctx.save();
   ctx.globalAlpha = 1 - puffPhase;
-  drawHeart(ctx, -22 - puffPhase * 14, 7 - puffPhase * 8, 0.45 + puffPhase * 0.35, "#E08E93");
+  drawHeart(ctx, -24 - puffPhase * 15, 7 - puffPhase * 9, 0.5 + puffPhase * 0.35, "#FF758F");
   ctx.restore();
 
   ctx.save();
   ctx.translate(0, bounceY);
   ctx.rotate(tilt);
+  ctx.scale(squashX, stretchY);
 
-  // Roof mini suitcase
-  ctx.fillStyle = "#B89588";
-  ctx.strokeStyle = "#171616";
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.roundRect(-9, -18, 15, 7, 2.5);
-  ctx.fill();
-  ctx.stroke();
-
-  // Cute rounded Beetle/Mini car body
-  ctx.fillStyle = "#FAF8F7";
-  ctx.strokeStyle = "#171616";
+  // Sunny butter-yellow roof suitcase
+  ctx.fillStyle = "#FFD86B";
+  ctx.strokeStyle = "#1E2430";
   ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.moveTo(-20, 6);
-  ctx.lineTo(-20, -1);
-  ctx.quadraticCurveTo(-18, -11, -6, -12);
-  ctx.lineTo(6, -12);
-  ctx.quadraticCurveTo(15, -11, 17, -2);
-  ctx.quadraticCurveTo(23, -1, 23, 5);
-  ctx.lineTo(23, 8);
-  ctx.lineTo(-20, 8);
+  ctx.roundRect(-10, -19, 16, 7.5, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Vibrant coral-red cute Beetle/Mini car body
+  ctx.fillStyle = "#FF5C77";
+  ctx.beginPath();
+  ctx.moveTo(-21, 8);
+  ctx.lineTo(-21, 1);
+  ctx.quadraticCurveTo(-19, -5, -13, -6);
+  ctx.quadraticCurveTo(-10, -13, 0, -13);
+  ctx.quadraticCurveTo(9, -13, 12, -5);
+  ctx.quadraticCurveTo(21, -4, 22, 2);
+  ctx.lineTo(22, 8);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Rosy bottom stripe
-  ctx.fillStyle = "#C86D73";
-  ctx.fillRect(-19, 1.5, 41, 4);
-
-  // Windows with cute couple silhouettes inside
-  ctx.fillStyle = "#E6DCD9";
+  // Cream glass cabin window + cute blushing driver eyes
+  ctx.fillStyle = "#FFF8EE";
   ctx.beginPath();
-  ctx.roundRect(-11, -9.5, 22, 8.5, 4);
+  ctx.roundRect(-10, -10.5, 19, 7, 3.5);
   ctx.fill();
-  ctx.strokeStyle = "#171616";
-  ctx.lineWidth = 1.1;
   ctx.stroke();
 
-  // Tiny happy couple heads in window
-  ctx.fillStyle = "#171616";
+  ctx.fillStyle = "#1E2430";
   ctx.beginPath();
-  ctx.arc(-3, -4.5, 2.6, 0, Math.PI * 2);
-  ctx.arc(5, -4.5, 2.6, 0, Math.PI * 2);
+  ctx.arc(-3, -6.6, 2.3, 0, Math.PI * 2);
+  ctx.arc(4.5, -6.6, 2.3, 0, Math.PI * 2);
   ctx.fill();
 
-  // Warm headlight beam
-  ctx.fillStyle = "rgba(255, 219, 153, 0.55)";
+  // Warm glowing headlight
+  ctx.fillStyle = "#FFE58F";
   ctx.beginPath();
-  ctx.moveTo(23, 1);
-  ctx.lineTo(36, -5);
-  ctx.lineTo(36, 8);
-  ctx.closePath();
+  ctx.arc(21.5, 3, 2.8, 0, Math.PI * 2);
   ctx.fill();
+  ctx.stroke();
 
   // Cute wheels
-  [-11, 12].forEach((wx) => {
-    ctx.fillStyle = "#171616";
+  [-12, 12].forEach((wx) => {
+    ctx.fillStyle = "#1E2430";
     ctx.beginPath();
-    ctx.arc(wx, 8.5, 5.2, 0, Math.PI * 2);
+    ctx.arc(wx, 9, 5.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#FAF8F7";
+    ctx.fillStyle = "#FFFFFF";
     ctx.beginPath();
-    ctx.arc(wx, 8.5, 2.1, 0, Math.PI * 2);
+    ctx.arc(wx, 9, 2.2, 0, Math.PI * 2);
     ctx.fill();
   });
 
@@ -319,8 +346,8 @@ function drawCuteLovestruckCar(
 }
 
 /**
- * Adorable retro Vespa scooter with helmet rider, fluttering blush scarf,
- * headlight glow, and rising love-heart exhaust puffs!
+ * Adorable mint retro Vespa scooter with yellow helmet rider, fluttering coral scarf,
+ * elastic hop, and floating pink love puffs!
  */
 function drawCuteLovestruckScooter(
   ctx: CanvasRenderingContext2D,
@@ -331,102 +358,84 @@ function drawCuteLovestruckScooter(
   scale = 1,
 ): void {
   const facingLeft = tx < 0;
-  const bounceY = Math.abs(Math.sin(progress * Math.PI * 22)) * -3.2;
-  const lean = -0.05 + Math.sin(progress * Math.PI * 22) * 0.04;
+  const bouncePhase = Math.abs(Math.sin(progress * Math.PI * 20));
+  const bounceY = bouncePhase * -3.5;
+  const tilt = Math.sin(progress * Math.PI * 20) * 0.06;
 
   ctx.save();
   ctx.translate(px, py - 4);
   if (facingLeft) ctx.scale(-1, 1);
   ctx.scale(scale, scale);
 
-  // Ground shadow
-  ctx.fillStyle = "rgba(23, 22, 22, 0.18)";
+  ctx.fillStyle = "rgba(30, 36, 48, 0.2)";
   ctx.beginPath();
-  ctx.ellipse(0, 12, 17, 4, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 13, 18, 4, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Floating heart exhaust puffs
-  const puff = (progress * 16) % 1;
+  // Fluttering hearts behind scooter
+  const puffPhase = (progress * 16) % 1;
   ctx.save();
-  ctx.globalAlpha = 1 - puff;
-  drawHeart(ctx, -20 - puff * 16, 6 - puff * 10, 0.5 + puff * 0.35, "#C86D73");
+  ctx.globalAlpha = 1 - puffPhase;
+  drawHeart(ctx, -22 - puffPhase * 15, 2 - puffPhase * 10, 0.48 + puffPhase * 0.32, "#FF4D6D");
   ctx.restore();
 
   ctx.save();
   ctx.translate(0, bounceY);
-  ctx.rotate(lean);
+  ctx.rotate(tilt);
 
-  // Fluttering blush scarf behind rider!
-  const scarfWave = Math.sin(progress * Math.PI * 20) * 3.5;
-  ctx.strokeStyle = "#C86D73";
-  ctx.lineWidth = 3.5;
+  // Fluttering coral scarf in the wind
+  const scarfWave = Math.sin(progress * Math.PI * 16) * 3.5;
+  ctx.strokeStyle = "#FF4D6D";
+  ctx.lineWidth = 3.6;
   ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(-4, -10);
-  ctx.quadraticCurveTo(-15, -13 + scarfWave, -24, -8 - scarfWave);
+  ctx.quadraticCurveTo(-15, -13 + scarfWave, -24, -8 - scarfWave * 0.6);
   ctx.stroke();
 
-  // Cute rider body + helmet
-  ctx.fillStyle = "#171616";
+  // Rider jacket + sunny yellow helmet
+  ctx.fillStyle = "#1E2430";
   ctx.beginPath();
   ctx.roundRect(-8, -11, 11, 13, 5);
   ctx.fill();
 
-  // Retro dome helmet
-  ctx.fillStyle = "#FAF8F7";
-  ctx.strokeStyle = "#171616";
-  ctx.lineWidth = 1.6;
+  ctx.fillStyle = "#FFD86B";
+  ctx.strokeStyle = "#1E2430";
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
   ctx.arc(-1, -16, 6.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Helmet rosy stripe
-  ctx.fillStyle = "#C86D73";
+  // Vibrant mint Vespa body
+  ctx.fillStyle = "#2CC990";
   ctx.beginPath();
-  ctx.arc(-1, -16, 5.4, Math.PI * 1.15, Math.PI * 1.85);
-  ctx.fill();
-
-  // Vespa scooter curved body
-  ctx.fillStyle = "#FAF8F7";
-  ctx.strokeStyle = "#171616";
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  ctx.moveTo(-16, 4);
-  ctx.quadraticCurveTo(-17, -4, -6, -3);
-  ctx.lineTo(5, 3);
+  ctx.moveTo(-16, 8);
+  ctx.quadraticCurveTo(-16, -2, -5, -1);
+  ctx.lineTo(6, 5);
   ctx.lineTo(10, -8);
-  ctx.lineTo(14, -8);
-  ctx.quadraticCurveTo(18, 0, 15, 7);
-  ctx.lineTo(-14, 7);
+  ctx.lineTo(14.5, -8);
+  ctx.quadraticCurveTo(20, 0, 16, 9);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Seat
-  ctx.fillStyle = "#C86D73";
+  // Coral saddle
+  ctx.fillStyle = "#FF5C77";
   ctx.beginPath();
-  ctx.roundRect(-13, -5, 11, 4, 2);
+  ctx.roundRect(-13, -3.5, 12, 4.5, 2.2);
   ctx.fill();
+  ctx.stroke();
 
-  // Warm headlight beam
-  ctx.fillStyle = "rgba(255, 219, 153, 0.58)";
-  ctx.beginPath();
-  ctx.moveTo(15, -7);
-  ctx.lineTo(31, -12);
-  ctx.lineTo(31, 0);
-  ctx.closePath();
-  ctx.fill();
-
-  // Scooter wheels
-  [-11, 12].forEach((wx) => {
-    ctx.fillStyle = "#171616";
+  // Wheels
+  [-10, 12].forEach((wx) => {
+    ctx.fillStyle = "#1E2430";
     ctx.beginPath();
-    ctx.arc(wx, 8.5, 4.8, 0, Math.PI * 2);
+    ctx.arc(wx, 10, 4.8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#FAF8F7";
+    ctx.fillStyle = "#FFFFFF";
     ctx.beginPath();
-    ctx.arc(wx, 8.5, 1.9, 0, Math.PI * 2);
+    ctx.arc(wx, 10, 2, 0, Math.PI * 2);
     ctx.fill();
   });
 
@@ -435,104 +444,92 @@ function drawCuteLovestruckScooter(
 }
 
 /**
- * Renders a warm editorial Google-Maps-style distance map with cute lovestruck vehicle
- * animation (Plane, Cute Car, or Cute Vespa Scooter), floating heart trails, "otw kangen"
- * micro-bubble, arrival confetti hearts, and live Haversine km odometer.
+ * Renders an authentic, playful, non-stiff Google Maps / Apple Maps animated distance card
+ * featuring pastel green parks, white & golden-yellow road networks, highway shields,
+ * Google Maps blue navigation route, red teardrop pins, bouncy cute vehicle + speech bubble,
+ * and a crisp white Google/Apple Maps Bottom Sheet with Directions pill!
  */
 export function drawEditorialFlightMap(
   ctx: CanvasRenderingContext2D,
   opts: FlightMapDrawOptions,
 ): void {
-  const { x, y, width, height, cityA, pointA, cityB, pointB, progress } = opts;
-  const vehicle: TravelVehicle = opts.vehicle ?? "plane";
-  const radius = opts.radius ?? 18;
-  const showHud = opts.showHud ?? true;
+  const {
+    x,
+    y,
+    width,
+    height,
+    cityA,
+    pointA,
+    cityB,
+    pointB,
+    progress,
+    vehicle = "plane",
+    radius = 22,
+    showHud = true,
+  } = opts;
+
   const clampedP = Math.max(0, Math.min(1, progress));
   const moveT = easeInOutCubic(clampedP);
-
   const totalKm = calculateHaversineKm(pointA, pointB);
-  const displayKm = Math.round(totalKm * easeOutCubic(clampedP));
+  const displayKm = Math.round(totalKm * easeOutCubic(Math.min(1, clampedP * 1.1)));
+
+  let lngA = pointA.lng;
+  let lngB = pointB.lng;
+  if (Math.abs(lngB - lngA) > 180) {
+    if (lngA < lngB) lngA += 360;
+    else lngB += 360;
+  }
+
+  const centerLng = (lngA + lngB) / 2;
+  const yA = mercatorY(pointA.lat);
+  const yB = mercatorY(pointB.lat);
+  const centerMY = (yA + yB) / 2;
+
+  const spanLng = Math.max(18, Math.abs(lngB - lngA) * 2.15);
+  const spanMY = Math.max(0.32, Math.abs(yB - yA) * 2.35);
+
+  const hudH = showHud ? Math.max(92, Math.min(126, height * 0.25)) : 0;
+  const mapAreaH = height - hudH;
+
+  const scaleX = width / ((spanLng * Math.PI) / 180);
+  const scaleY = mapAreaH / spanMY;
+  const mapScale = Math.min(scaleX, scaleY);
+
+  const project = (lng: number, lat: number) => {
+    const px = x + width / 2 + (((lng - centerLng) * Math.PI) / 180) * mapScale;
+    const py = y + mapAreaH * 0.54 - (mercatorY(lat) - centerMY) * mapScale;
+    return { px, py };
+  };
 
   ctx.save();
   drawRoundedRectPath(ctx, x, y, width, height, radius);
   ctx.clip();
 
-  // 1. Warm Editorial Google Maps Sea Background
-  ctx.fillStyle = "#F6EFEF";
+  // 1. Authentic Google Maps Sky-Blue Ocean Canvas (#AADAFF)
+  const seaGrad = ctx.createLinearGradient(x, y, x, y + mapAreaH);
+  seaGrad.addColorStop(0, "#A3D6FF");
+  seaGrad.addColorStop(1, "#BCE2FF");
+  ctx.fillStyle = seaGrad;
   ctx.fillRect(x, y, width, height);
 
-  let lngA = pointA.lng;
-  let lngB = pointB.lng;
-  if (Math.abs(lngB - lngA) > 180) {
-    if (lngA < 0) lngA += 360;
-    else lngB += 360;
-  }
-
-  const minLngRaw = Math.min(lngA, lngB);
-  const maxLngRaw = Math.max(lngA, lngB);
-  const minLatRaw = Math.min(pointA.lat, pointB.lat);
-  const maxLatRaw = Math.max(pointA.lat, pointB.lat);
-
-  const minSpan = vehicle === "plane" ? 12 : 3.2;
-  const spanLng = Math.max(minSpan, (maxLngRaw - minLngRaw) * 1.9);
-  const spanLat = Math.max(minSpan * 0.85, (maxLatRaw - minLatRaw) * 2.1);
-  const centerLng = (minLngRaw + maxLngRaw) / 2;
-  const centerY = (mercatorY(minLatRaw) + mercatorY(maxLatRaw)) / 2;
-
-  const mapAreaH = showHud ? height * 0.77 : height;
-  const mapCenterX = x + width / 2;
-  const mapCenterY = y + mapAreaH / 2;
-
-  const degSpanX = spanLng;
-  const radSpanY = Math.max(
-    0.2,
-    Math.abs(
-      mercatorY(Math.min(75, maxLatRaw + spanLat * 0.25)) -
-        mercatorY(Math.max(-75, minLatRaw - spanLat * 0.25)),
-    ),
-  );
-
-  const scaleX = (width * 0.86) / degSpanX;
-  const scaleY = (mapAreaH * 0.78) / radSpanY;
-  const scale = Math.min(scaleX, scaleY * (Math.PI / 180));
-
-  const project = (lng: number, lat: number): { px: number; py: number } => {
-    let adjLng = lng;
-    if (adjLng - centerLng > 180) adjLng -= 360;
-    if (adjLng - centerLng < -180) adjLng += 360;
-    const px = mapCenterX + (adjLng - centerLng) * scale;
-    const py = mapCenterY - ((mercatorY(lat) - centerY) * 180 * scale) / Math.PI;
-    return { px, py };
-  };
-
-  // 2. Subtle Google Maps Grid
-  ctx.strokeStyle = "rgba(122, 110, 108, 0.11)";
+  // Subtle decorative ocean wave contour rings
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
   ctx.lineWidth = 1;
-  const stepDeg = degSpanX > 90 ? 20 : degSpanX > 35 ? 10 : 5;
+  const stepDeg = spanLng > 80 ? 20 : spanLng > 30 ? 10 : 5;
   for (let gLng = -180; gLng <= 360; gLng += stepDeg) {
-    const p1 = project(gLng, -75);
-    const p2 = project(gLng, 75);
-    if (p1.px >= x - 10 && p1.px <= x + width + 10) {
+    const p = project(gLng, 0);
+    if (p.px >= x - 10 && p.px <= x + width + 10) {
       ctx.beginPath();
-      ctx.moveTo(p1.px, y);
-      ctx.lineTo(p2.px, y + height);
-      ctx.stroke();
-    }
-  }
-  for (let gLat = -60; gLat <= 70; gLat += stepDeg) {
-    const p = project(centerLng, gLat);
-    if (p.py >= y - 10 && p.py <= y + height + 10) {
-      ctx.beginPath();
-      ctx.moveTo(x, p.py);
-      ctx.lineTo(x + width, p.py);
+      ctx.moveTo(p.px, y);
+      ctx.lineTo(p.px, y + mapAreaH);
       ctx.stroke();
     }
   }
 
-  // 3. Editorial Warm Landmasses
-  ctx.fillStyle = "#E8DDD9";
-  ctx.strokeStyle = "#D4C5C0";
-  ctx.lineWidth = 1.2;
+  // 2. Authentic Google Maps Landmasses (#F2EFE9) + Lush Green National Park Zones (#CBE8B6)
+  ctx.fillStyle = "#F2EFE9";
+  ctx.strokeStyle = "#89C1E8";
+  ctx.lineWidth = 1.6;
   for (const offsetLng of [-360, 0, 360]) {
     for (const poly of LANDMASS_POLYGONS) {
       ctx.beginPath();
@@ -550,27 +547,65 @@ export function drawEditorialFlightMap(
   const ptA = project(lngA, pointA.lat);
   const ptB = project(lngB, pointB.lat);
 
-  // 4. Subtle Google-Maps-style city road spokes
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
-  ctx.lineWidth = 1.25;
-  [ptA, ptB].forEach((pt) => {
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3 + 0.3;
+  // 3. Local Google/Apple Maps Urban Detail Patches around City A & City B
+  // Lush pastel park polygons + crisp white secondary streets + yellow expressways + highway shields!
+  const drawCityMapMicroDetails = (pt: { px: number; py: number }, seed: number, shieldA: string, shieldB: string) => {
+    ctx.save();
+    // Soft green park blobs near each city (like Bukhansan / urban parks in Reference 5!)
+    ctx.fillStyle = "rgba(184, 224, 156, 0.72)";
+    ctx.beginPath();
+    ctx.ellipse(pt.px - 28 * seed, pt.py - 22, 34, 20, 0.35 * seed, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(202, 234, 176, 0.65)";
+    ctx.beginPath();
+    ctx.ellipse(pt.px + 34 * seed, pt.py + 14, 28, 16, -0.3 * seed, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp white urban street web
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.lineWidth = 2.1;
+    for (let i = 0; i < 7; i++) {
+      const a = (i * Math.PI * 2) / 7 + seed * 0.25;
+      const len = 36 + (i % 3) * 18;
       ctx.beginPath();
       ctx.moveTo(pt.px, pt.py);
-      ctx.lineTo(pt.px + Math.cos(a) * 24, pt.py + Math.sin(a) * 18);
+      ctx.quadraticCurveTo(
+        pt.px + Math.cos(a + 0.18) * (len * 0.55),
+        pt.py + Math.sin(a + 0.18) * (len * 0.55),
+        pt.px + Math.cos(a) * len,
+        pt.py + Math.sin(a) * len,
+      );
       ctx.stroke();
     }
-  });
 
-  // 5. Curved Route Path (higher arc for plane, gentle road curve for car/scooter)
+    // Golden-yellow Google Maps ring highway / expressway
+    ctx.strokeStyle = "#E4B84A";
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.arc(pt.px, pt.py, 28, seed * 0.2, seed * 0.2 + Math.PI * 1.45);
+    ctx.stroke();
+    ctx.strokeStyle = "#FDE293";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Cute highway shield badges (just like Reference 5!)
+    drawHighwayShield(ctx, pt.px - 36 * seed, pt.py - 8, shieldA, true);
+    drawHighwayShield(ctx, pt.px + 32 * seed, pt.py - 24, shieldB, false);
+    ctx.restore();
+  };
+
+  drawCityMapMicroDetails(ptA, 1, "AH1", "88");
+  drawCityMapMicroDetails(ptB, -1, "C3", "30");
+
+  // 4. Curved Route Path (Google Maps Signature Blue Navigation Polyline!)
   const dx = ptB.px - ptA.px;
   const dy = ptB.py - ptA.py;
   const chordDist = Math.hypot(dx, dy);
   const arcLift =
     vehicle === "plane"
-      ? Math.max(42, Math.min(height * 0.28, chordDist * 0.33))
-      : Math.max(24, Math.min(height * 0.16, chordDist * 0.18));
+      ? Math.max(44, Math.min(mapAreaH * 0.29, chordDist * 0.34))
+      : Math.max(26, Math.min(mapAreaH * 0.18, chordDist * 0.2));
   const ctrlX = (ptA.px + ptB.px) / 2;
   const ctrlY = (ptA.py + ptB.py) / 2 - arcLift;
 
@@ -584,223 +619,293 @@ export function drawEditorialFlightMap(
     };
   };
 
-  // Planned route dashed guide
+  // Remaining route: light Google-blue dashed guide with white halo
   ctx.save();
-  ctx.setLineDash(vehicle === "plane" ? [5, 6] : [8, 5]);
-  ctx.strokeStyle = "rgba(23, 22, 22, 0.2)";
-  ctx.lineWidth = vehicle === "plane" ? 2 : 3.2;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+  ctx.lineWidth = vehicle === "plane" ? 5.5 : 7.5;
+  ctx.setLineDash([7, 7]);
+  ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(ptA.px, ptA.py);
   ctx.quadraticCurveTo(ctrlX, ctrlY, ptB.px, ptB.py);
   ctx.stroke();
+
+  ctx.strokeStyle = "rgba(66, 133, 244, 0.45)";
+  ctx.lineWidth = vehicle === "plane" ? 3.2 : 4.6;
+  ctx.stroke();
   ctx.restore();
 
-  // Active traveled rose line + cute tiny floating hearts along the trail!
-  const steps = Math.max(2, Math.round(moveT * 48));
+  // Active Google Maps Blue Navigation Route (#1A73E8) with crisp white casing!
+  const steps = Math.max(2, Math.round(moveT * 52));
   ctx.save();
-  ctx.strokeStyle = "#C86D73";
-  ctx.lineWidth = vehicle === "plane" ? 2.6 : 3.6;
   ctx.lineCap = "round";
+  ctx.lineJoin = "round";
   ctx.beginPath();
   for (let i = 0; i <= steps; i++) {
-    const t = Math.min(moveT, i / 48);
+    const t = Math.min(moveT, i / 52);
     const q = evalQuad(t);
     if (i === 0) ctx.moveTo(q.px, q.py);
     else ctx.lineTo(q.px, q.py);
   }
+  // White navigation casing
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.lineWidth = vehicle === "plane" ? 8.5 : 10;
+  ctx.stroke();
+  // Google Maps vivid navigation blue core
+  ctx.strokeStyle = "#1A73E8";
+  ctx.lineWidth = vehicle === "plane" ? 4.8 : 6;
   ctx.stroke();
   ctx.restore();
 
-  // Trailing lovestruck micro-hearts behind the vehicle
+  // Playful floating coral micro-hearts popping along the blue trail
   for (let hIdx = 1; hIdx <= 3; hIdx++) {
     const trailT = moveT - hIdx * 0.085;
     if (trailT > 0.03) {
       const hPos = evalQuad(trailT);
       ctx.save();
-      ctx.globalAlpha = Math.max(0.18, 0.72 - hIdx * 0.18);
-      drawHeart(ctx, hPos.px, hPos.py - 8 - hIdx * 2, 0.52 - hIdx * 0.06, "#C86D73");
+      ctx.globalAlpha = Math.max(0.25, 0.88 - hIdx * 0.2);
+      drawHeart(ctx, hPos.px, hPos.py - 10 - hIdx * 2, 0.58 - hIdx * 0.07, "#FF4D6D");
       ctx.restore();
     }
   }
 
-  // 6. Departure & Arrival Pulse + Lovestruck Confetti Hearts on Arrival!
+  // 5. Departure Blue GPS Dot Pulse + Arrival Heart Confetti Celebration!
   if (clampedP > 0.02) {
     const pulseA = (clampedP * 3) % 1;
-    ctx.strokeStyle = `rgba(23, 22, 22, ${0.32 * (1 - pulseA)})`;
-    ctx.lineWidth = 2;
+    ctx.fillStyle = `rgba(26, 115, 232, ${0.24 * (1 - pulseA)})`;
     ctx.beginPath();
-    ctx.arc(ptA.px, ptA.py, 6 + pulseA * 22, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.arc(ptA.px, ptA.py, 8 + pulseA * 22, 0, Math.PI * 2);
+    ctx.fill();
   }
   if (clampedP > 0.8) {
     const burst = Math.min(1, (clampedP - 0.8) / 0.2);
-    ctx.strokeStyle = `rgba(200, 109, 115, ${0.65 * (1 - burst)})`;
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = `rgba(255, 77, 109, ${0.75 * (1 - burst)})`;
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
-    ctx.arc(ptB.px, ptB.py, 8 + burst * 32, 0, Math.PI * 2);
+    ctx.arc(ptB.px, ptB.py, 8 + burst * 34, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Cute heart burst when arriving at partner's city!
     for (let k = 0; k < 6; k++) {
       const angle = (k * Math.PI * 2) / 6 - Math.PI / 2;
-      const dist = 12 + burst * 28;
+      const dist = 14 + burst * 30;
       ctx.save();
-      ctx.globalAlpha = 1 - burst * 0.7;
+      ctx.globalAlpha = 1 - burst * 0.65;
       drawHeart(
         ctx,
         ptB.px + Math.cos(angle) * dist,
-        ptB.py - 12 + Math.sin(angle) * dist,
-        0.58,
-        k % 2 === 0 ? "#C86D73" : "#171616",
+        ptB.py - 14 + Math.sin(angle) * dist,
+        0.65,
+        k % 2 === 0 ? "#FF4D6D" : "#FFD86B",
       );
       ctx.restore();
     }
   }
 
-  drawGoogleMapPin(ctx, ptA.px, ptA.py, "#171616", 0.94);
-  drawGoogleMapPin(ctx, ptB.px, ptB.py, "#C86D73", 0.94);
+  // Origin: Google Maps Blue/Dark Pin, Destination: Classic Google Maps Red Teardrop Pin!
+  drawGoogleMapPin(ctx, ptA.px, ptA.py, "#1A73E8", 0.96);
+  drawGoogleMapPin(ctx, ptB.px, ptB.py, "#EA4335", 1.04);
 
-  const drawCityTag = (px: number, py: number, label: string) => {
+  // Crisp Google Maps City Labels with White Text Halo + Airport Code
+  const drawGoogleCityLabel = (px: number, py: number, label: string, code: string) => {
     ctx.save();
-    ctx.font = '600 11.5px "JetBrains Mono", ui-monospace, monospace';
-    const textW = ctx.measureText(label).width;
-    const tagW = textW + 16;
-    const tagH = 22;
-    const tx = Math.max(x + 10, Math.min(x + width - tagW - 10, px - tagW / 2));
-    const ty = Math.min(y + mapAreaH - tagH - 8, py + 8);
+    const text = label.trim();
+    ctx.font = '800 13.5px "Plus Jakarta Sans", system-ui, sans-serif';
+    const textW = ctx.measureText(text).width;
+    const lx = Math.max(x + textW / 2 + 12, Math.min(x + width - textW / 2 - 12, px));
+    const ly = Math.min(y + mapAreaH - 22, py + 17);
 
-    drawRoundedRectPath(ctx, tx, ty, tagW, tagH, 11);
-    ctx.fillStyle = "rgba(250, 248, 247, 0.94)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(23, 22, 22, 0.16)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.fillStyle = "#171616";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(label, tx + tagW / 2, ty + tagH / 2 + 0.5);
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+    ctx.strokeText(text, lx, ly);
+    ctx.fillStyle = "#1E2430";
+    ctx.fillText(text, lx, ly);
+
+    // Subtle airport micro tag
+    ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
+    ctx.lineWidth = 3.2;
+    ctx.strokeText(`✈ ${code}`, lx, ly + 13);
+    ctx.fillStyle = "#1A73E8";
+    ctx.fillText(`✈ ${code}`, lx, ly + 13);
     ctx.restore();
   };
 
-  drawCityTag(ptA.px, ptA.py, cityA.toUpperCase());
-  drawCityTag(ptB.px, ptB.py, cityB.toUpperCase());
+  drawGoogleCityLabel(ptA.px, ptA.py, cityA, getCityAirportCode(cityA));
+  drawGoogleCityLabel(ptB.px, ptB.py, cityB, getCityAirportCode(cityB));
 
-  // 7. Animated Vehicle (Plane, Cute Car, or Cute Vespa Scooter) + Lovestruck Speech Bubble!
+  // 6. Bouncy Cute Animated Vehicle + Playful Speech Bubble!
   const vPos = evalQuad(moveT);
   const heading = Math.atan2(vPos.ty, vPos.tx);
-  const vScale = width < 420 ? 0.85 : 1.1;
+  const vScale = width < 420 ? 0.92 : 1.15;
 
   if (vehicle === "car") {
     drawCuteLovestruckCar(ctx, vPos.px, vPos.py, vPos.tx, clampedP, vScale);
   } else if (vehicle === "scooter") {
     drawCuteLovestruckScooter(ctx, vPos.px, vPos.py, vPos.tx, clampedP, vScale);
   } else {
-    drawAirplane(ctx, vPos.px, vPos.py, heading, vScale);
+    drawAirplane(ctx, vPos.px, vPos.py, heading, clampedP, vScale);
   }
 
-  // Adorable lovestruck micro speech bubble floating above vehicle!
-  if (clampedP > 0.12 && clampedP < 0.96) {
+  // Cute glossy white iOS-style speech bubble floating gently above vehicle
+  if (clampedP > 0.1 && clampedP < 0.96) {
     const bubbleText =
       clampedP < 0.45
         ? vehicle === "scooter"
           ? "otw motoran ♥"
           : vehicle === "car"
-            ? "otw jemput ♥"
+            ? "otw jemput ayang ♥"
             : "otw kangen ♥"
         : clampedP < 0.78
-          ? "tunggu aku ya!"
-          : "almost there ♥";
+          ? "tunggu aku ya! ♥"
+          : "bentar lagi nyampe ♥";
     ctx.save();
-    ctx.font = '600 10.5px "Plus Jakarta Sans", system-ui, sans-serif';
-    const bw = ctx.measureText(bubbleText).width + 16;
-    const bh = 20;
+    ctx.font = '700 11px "Plus Jakarta Sans", system-ui, sans-serif';
+    const bw = ctx.measureText(bubbleText).width + 18;
+    const bh = 23;
     const bx = Math.max(x + 12, Math.min(x + width - bw - 12, vPos.px - bw / 2));
-    const by = Math.max(y + 44, vPos.py - 36);
-    drawRoundedRectPath(ctx, bx, by, bw, bh, 10);
-    ctx.fillStyle = "#171616";
+    const by = Math.max(y + 52, vPos.py - 40);
+
+    ctx.shadowColor = "rgba(30, 36, 48, 0.16)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 3;
+    drawRoundedRectPath(ctx, bx, by, bw, bh, 12);
+    ctx.fillStyle = "#FFFFFF";
     ctx.fill();
-    ctx.fillStyle = "#FAF8F7";
+    ctx.shadowColor = "transparent";
+    ctx.strokeStyle = "#1E2430";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.fillStyle = "#1E2430";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(bubbleText, bx + bw / 2, by + bh / 2 + 0.5);
     ctx.restore();
   }
 
-  // 8. Top-Left Map Badge + North Compass
+  // 7. Authentic Floating Google/Apple Maps Search Bar Pill (Top) + Zoom Controls!
   ctx.save();
-  const modeBadge =
-    vehicle === "scooter"
-      ? "MAP ROUTE · MOTORAN ♥"
-      : vehicle === "car"
-        ? "MAP ROUTE · ROADTRIP ♥"
-        : "MAP ROUTE · LIVE FLIGHT";
-  drawRoundedRectPath(ctx, x + 14, y + 14, 168, 24, 12);
-  ctx.fillStyle = "rgba(250, 248, 247, 0.92)";
+  const barW = Math.min(width - 78, 286);
+  const barH = 30;
+  const barX = x + 14;
+  const barY = y + 14;
+  ctx.shadowColor = "rgba(30, 36, 48, 0.14)";
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 3;
+  drawRoundedRectPath(ctx, barX, barY, barW, barH, 15);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
   ctx.fill();
-  ctx.strokeStyle = "rgba(23, 22, 22, 0.14)";
+  ctx.shadowColor = "transparent";
+  ctx.strokeStyle = "rgba(30, 36, 48, 0.12)";
   ctx.lineWidth = 1;
   ctx.stroke();
-  ctx.fillStyle = "#7A6E6C";
-  ctx.font = '600 10.5px "JetBrains Mono", ui-monospace, monospace';
+
+  const sym = getVehicleSymbol(vehicle);
+  ctx.fillStyle = "#1A73E8";
+  ctx.font = '700 12px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(modeBadge, x + 24, y + 26.5);
+  ctx.fillText("🔍", barX + 10, barY + barH / 2 + 0.5);
 
-  ctx.fillStyle = "rgba(250, 248, 247, 0.92)";
+  ctx.fillStyle = "#1E2430";
+  ctx.font = '700 11.5px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText(`${cityA} ${sym} ${cityB}`, barX + 30, barY + barH / 2 + 0.5, barW - 42);
+
+  // Right-side Maps compass button
+  ctx.shadowColor = "rgba(30, 36, 48, 0.14)";
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
   ctx.beginPath();
-  ctx.arc(x + width - 26, y + 26, 13, 0, Math.PI * 2);
+  ctx.arc(x + width - 28, barY + 15, 15, 0, Math.PI * 2);
   ctx.fill();
+  ctx.shadowColor = "transparent";
   ctx.stroke();
-  ctx.fillStyle = "#171616";
+  ctx.fillStyle = "#EA4335";
   ctx.textAlign = "center";
-  ctx.font = '700 10px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillText("N", x + width - 26, y + 26.5);
+  ctx.font = '800 10.5px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillText("N", x + width - 28, barY + 15.5);
   ctx.restore();
 
-  // 9. Bottom Editorial Distance Odometer HUD
+  // 8. Authentic Google / Apple Maps White Bottom Sheet Card (Matches Reference 5!)
   if (showHud) {
-    const hudH = Math.max(76, height * 0.23);
     const hudY = y + height - hudH;
-    ctx.fillStyle = "rgba(250, 248, 247, 0.96)";
-    ctx.fillRect(x, hudY, width, hudH);
-    ctx.strokeStyle = "rgba(23, 22, 22, 0.12)";
+    ctx.save();
+    ctx.shadowColor = "rgba(30, 36, 48, 0.16)";
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = -4;
+    ctx.fillStyle = "#FFFFFF";
+    drawRoundedRectPath(ctx, x, hudY - 6, width, hudH + 10, 18);
+    ctx.fill();
+    ctx.shadowColor = "transparent";
+
+    // Subtle sheet grabber pill at top center
+    drawRoundedRectPath(ctx, x + width / 2 - 18, hudY + 3, 36, 4, 2);
+    ctx.fillStyle = "#D4DAE3";
+    ctx.fill();
+
+    const padX = 18;
+    const titleY = hudY + 24;
+
+    // Left: City Pair Title + Live KM
+    ctx.fillStyle = "#1E2430";
+    ctx.font = `800 ${width < 420 ? 17 : 20}px "Plus Jakarta Sans", system-ui, sans-serif`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`${cityA} ↔ ${cityB}`, x + padX, titleY, width * 0.56);
+
+    // Right: Authentic Google Blue "Directions" Pill Button (#1A73E8)
+    const btnW = width < 420 ? 106 : 126;
+    const btnH = 28;
+    const btnX = x + width - padX - btnW;
+    const btnY = titleY - btnH / 2;
+    drawRoundedRectPath(ctx, btnX, btnY, btnW, btnH, 10);
+    ctx.fillStyle = "#1A73E8";
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = `700 ${width < 420 ? 11 : 12}px "Plus Jakarta Sans", system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillText(`↱ OTW ${Math.round(clampedP * 100)}%`, btnX + btnW / 2, btnY + btnH / 2 + 0.5);
+
+    // Subtle divider line
+    const metricsY = hudY + Math.max(46, hudH * 0.5);
+    ctx.strokeStyle = "#ECEFF4";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(x, hudY);
-    ctx.lineTo(x + width, hudY);
+    ctx.moveTo(x + padX, metricsY - 6);
+    ctx.lineTo(x + width - padX, metricsY - 6);
     ctx.stroke();
 
-    const codeA = getCityAirportCode(cityA);
-    const codeB = getCityAirportCode(cityB);
-    const sym = getVehicleSymbol(vehicle);
+    // 3-Column Metrics Row (DISTANCE · EST. TIME · MODE) just like Reference 5!
+    const colW = (width - padX * 2) / 3;
+    const metrics = [
+      { label: "DISTANCE", val: formatDistanceKm(displayKm), color: "#1E2430" },
+      { label: "EST. TIME", val: estimateTravelDuration(totalKm, vehicle), color: "#1E2430" },
+      {
+        label: "MODE",
+        val: vehicle === "car" ? "🚗 Mobil" : vehicle === "scooter" ? "🛵 Vespa" : "✈ Pesawat",
+        color: "#1A73E8",
+      },
+    ];
+    metrics.forEach((m, i) => {
+      const mx = x + padX + i * colW;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#7B8594";
+      ctx.font = '700 9px "JetBrains Mono", ui-monospace, monospace';
+      ctx.fillText(m.label, mx, metricsY + 5);
 
-    ctx.fillStyle = "#7A6E6C";
-    ctx.font = '600 11.5px "JetBrains Mono", ui-monospace, monospace';
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillText(
-      `${codeA}  ${sym}  ${codeB}  ·  ${estimateTravelDuration(totalKm, vehicle).toUpperCase()}`,
-      x + 18,
-      hudY + 13,
-    );
+      ctx.fillStyle = m.color;
+      ctx.font = `800 ${width < 420 ? 13 : 15}px "Plus Jakarta Sans", system-ui, sans-serif`;
+      ctx.fillText(m.val, mx, metricsY + 22, colW - 6);
+    });
 
-    ctx.fillStyle = "#171616";
-    ctx.font = `900 ${width < 420 ? 30 : 38}px "Barlow Condensed", "Arial Narrow", sans-serif`;
-    ctx.fillText(formatDistanceKm(displayKm), x + 18, hudY + 32);
-
-    ctx.fillStyle = "#7A6E6C";
-    ctx.textAlign = "right";
-    ctx.font = '500 11px "JetBrains Mono", ui-monospace, monospace';
-    ctx.fillText("DISTANCE APART", x + width - 18, hudY + 14);
-    ctx.fillStyle = "#C86D73";
-    ctx.font = '700 12px "JetBrains Mono", ui-monospace, monospace';
-    ctx.fillText(`${Math.round(clampedP * 100)}% OTW ♥`, x + width - 18, hudY + 46);
+    ctx.restore();
   }
 
-  drawRoundedRectPath(ctx, x + 0.5, y + 0.5, width - 1, height - 1, radius);
-  ctx.strokeStyle = "rgba(23, 22, 22, 0.16)";
-  ctx.lineWidth = 1;
+  // Crisp Milo-Doodle outer border
+  drawRoundedRectPath(ctx, x + 1, y + 1, width - 2, height - 2, radius);
+  ctx.strokeStyle = "#1E2430";
+  ctx.lineWidth = 2.2;
   ctx.stroke();
 
   ctx.restore();

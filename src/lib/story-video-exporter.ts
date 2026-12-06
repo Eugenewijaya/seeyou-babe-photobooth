@@ -224,11 +224,23 @@ export function drawAnimatedStoryFrame(
   const localCueP = clamp01((timeSec - cueIdx * cueDur) / cueDur);
   const currentLyric = assets.track.storyMotionLines[cueIdx];
 
-  // Warm Rosy-Cream Editorial Canvas (#F3E8E6)
-  ctx.fillStyle = "#F3E8E6";
+  // Warm Sketchbook Cream Canvas (#FBF6EE) matching the Milo-Doodle x Google Maps theme
+  ctx.fillStyle = "#FBF6EE";
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = "rgba(23, 22, 22, 0.06)";
+  // Subtle decorative pastel blobs in corners for playful non-stiff warmth
+  ctx.save();
+  ctx.fillStyle = "rgba(255, 216, 107, 0.24)";
+  ctx.beginPath();
+  ctx.arc(w - 40, 60, 120, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255, 107, 123, 0.14)";
+  ctx.beginPath();
+  ctx.arc(36, h - 70, 130, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = "rgba(30, 36, 48, 0.08)";
   ctx.lineWidth = 2;
   ctx.strokeRect(18, 18, w - 36, h - 36);
 

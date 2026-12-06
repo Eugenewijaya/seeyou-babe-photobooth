@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { BRAND, STRIP_THEMES, type StripPaperTheme } from "@/config/brand";
+import { type CameraFilterId, getCameraFilterById } from "@/config/filters";
 import { SeamHeartGuideSvg } from "@/components/Icons";
 import { drawVirtualStudioFrame } from "@/components/VirtualStudioCanvas";
 import { formatDistanceKm } from "@/lib/geo";
@@ -15,8 +16,11 @@ interface PhotostripProps {
   leftFrames: readonly (string | null)[];
   rightFrames: readonly (string | null)[];
   stripTheme: StripPaperTheme;
+  filterId?: CameraFilterId;
   activeCell: ActiveCellTarget | null;
   cameraStream: MediaStream | null;
+  cameraReady?: boolean;
+  cameraMirrored?: boolean;
   useVirtualStudio: boolean;
   liveVideoRef: React.RefObject<HTMLVideoElement | null>;
   virtualCanvasRef: React.RefObject<HTMLCanvasElement | null>;
@@ -37,8 +41,11 @@ export function Photostrip({
   leftFrames,
   rightFrames,
   stripTheme,
+  filterId = "kodak-warm",
   activeCell,
   cameraStream,
+  cameraReady = false,
+  cameraMirrored = true,
   useVirtualStudio,
   liveVideoRef,
   virtualCanvasRef,
@@ -55,37 +62,89 @@ export function Photostrip({
   onRetakeSingleLeft,
 }: PhotostripProps) {
   const theme = STRIP_THEMES[stripTheme] ?? STRIP_THEMES["rosy-paper"];
+  const filterPreset = getCameraFilterById(filterId);
   const rafRef = useRef<number | null>(null);
+  const livePreviewCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
+  /**
+   * Persistent master <video> -> smooth 60fps canvas mirror inside the active cell.
+   * Because the master <video> in PhotoboothApp NEVER unmounts between rows (0->1->2->3)
+   * or phase switches (PARTNER_B_INTRO -> CAPTURE_B), iOS Safari & Android Chrome never
+   * suffer srcObject re-attach blackouts!
+   */
   useEffect(() => {
-    const videoEl = liveVideoRef.current;
-    if (!videoEl || !cameraStream || useVirtualStudio) return;
-    if (videoEl.srcObject !== cameraStream) {
-      videoEl.srcObject = cameraStream;
+    if (!activeCell) return;
+
+    if (useVirtualStudio) {
+      const canvas = virtualCanvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const side = activeCell.side;
+      const row = activeCell.row;
+
+      const tick = (now: number) => {
+        drawVirtualStudioFrame(ctx, canvas.width, canvas.height, side, row, now);
+        rafRef.current = requestAnimationFrame(tick);
+      };
+      rafRef.current = requestAnimationFrame(tick);
+
+      return () => {
+        if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      };
     }
-    void videoEl.play().catch(() => undefined);
-  }, [cameraStream, useVirtualStudio, activeCell?.row, activeCell?.side, liveVideoRef]);
 
-  useEffect(() => {
-    if (!useVirtualStudio || !activeCell) return;
-    const canvas = virtualCanvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const previewCanvas = livePreviewCanvasRef.current;
+    if (!previewCanvas) return;
+    const ctx = previewCanvas.getContext("2d");
     if (!ctx) return;
 
-    const side = activeCell.side;
-    const row = activeCell.row;
+    const tickLive = () => {
+      const video = liveVideoRef.current;
+      if (video && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const cw = previewCanvas.width;
+        const ch = previewCanvas.height;
+        const srcRatio = vw / vh;
+        const dstRatio = cw / ch;
 
-    const tick = (now: number) => {
-      drawVirtualStudioFrame(ctx, canvas.width, canvas.height, side, row, now);
-      rafRef.current = requestAnimationFrame(tick);
+        let sx = 0;
+        let sy = 0;
+        let sw = vw;
+        let sh = vh;
+        if (srcRatio > dstRatio) {
+          sw = vh * dstRatio;
+          sx = (vw - sw) / 2;
+        } else {
+          sh = vw / dstRatio;
+          sy = (vh - sh) / 2;
+        }
+
+        ctx.save();
+        if (cameraMirrored) {
+          ctx.translate(cw, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
+        ctx.restore();
+      }
+      rafRef.current = requestAnimationFrame(tickLive);
     };
-    rafRef.current = requestAnimationFrame(tick);
 
+    rafRef.current = requestAnimationFrame(tickLive);
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-  }, [useVirtualStudio, activeCell, virtualCanvasRef]);
+  }, [
+    useVirtualStudio,
+    activeCell,
+    cameraStream,
+    cameraMirrored,
+    liveVideoRef,
+    virtualCanvasRef,
+  ]);
 
   const kmSuffix = typeof distanceKm === "number" ? ` · ${formatDistanceKm(distanceKm)}` : "";
   const footerRight =
@@ -103,20 +162,29 @@ export function Photostrip({
           width={320}
           height={298}
           className="photostrip-media"
-          aria-label="Virtual photobooth camera preview"
+          style={{ filter: filterPreset.cssFilter }}
+          aria-label={`Studio preview (${filterPreset.name})`}
         />
       );
     }
 
     return (
-      <video
-        ref={liveVideoRef}
-        autoPlay
-        playsInline
-        muted
-        className="photostrip-media photostrip-live-video"
-        aria-label="Live monochrome webcam preview"
-      />
+      <div className="photostrip-live-wrap">
+        <canvas
+          ref={livePreviewCanvasRef}
+          width={360}
+          height={334}
+          className="photostrip-media"
+          style={{ filter: filterPreset.cssFilter }}
+          aria-label={`Live camera preview (${filterPreset.name})`}
+        />
+        {!cameraReady && (
+          <div className="camera-warming-overlay" aria-live="polite">
+            <span className="camera-warming-spinner" />
+            <span>Menyalakan kamera...</span>
+          </div>
+        )}
+      </div>
     );
   };
 
@@ -182,7 +250,7 @@ export function Photostrip({
                 <div className="photostrip-placeholder" style={{ backgroundColor: theme.slotBg }}>
                   {stepBadgeRow === row && <span className="step-badge">{row + 1}/4</span>}
                   {showTheirHalfLabel && row === 0 && (
-                    <span className="their-half-label">their half</span>
+                    <span className="their-half-label">their half ♥</span>
                   )}
                 </div>
               )}
@@ -204,15 +272,9 @@ export function Photostrip({
       })}
 
       {showFooter && (
-        <div className="photostrip-footer-stack" style={{ color: theme.footerColor }}>
-          <div className="photostrip-footer">
-            <span>{BRAND.shortMark} ★</span>
-            <span>{footerRight}</span>
-          </div>
-          <div className="photostrip-footer" style={{ opacity: 0.72, fontSize: "0.58rem" }}>
-            <span>{BRAND.wordmark}</span>
-            <span>IG {BRAND.creditHandle}</span>
-          </div>
+        <div className="photostrip-footer" style={{ color: theme.footerColor }}>
+          <span>{BRAND.shortMark} ★</span>
+          <span>{footerRight}</span>
         </div>
       )}
     </div>
