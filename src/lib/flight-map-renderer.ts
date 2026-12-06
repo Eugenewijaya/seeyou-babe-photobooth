@@ -590,8 +590,8 @@ export function drawEditorialFlightMap(
 
   // 6. AUTHENTIC APPLE / GOOGLE MAPS FROSTED BOTTOM SHEET
   if (!compact && sheetH > 0) {
-    const sy = y + mapViewH - 12 * scale;
-    const sh = sheetH + 14 * scale;
+    const sy = y + height - sheetH;
+    const sh = sheetH + 2;
 
     ctx.save();
     ctx.shadowColor = "rgba(15, 23, 42, 0.14)";
@@ -626,7 +626,7 @@ export function drawEditorialFlightMap(
 
     // Apple Maps crisp blue Directions / Progress pill
     const pct = Math.round(routeT * 100);
-    const btnW = 92 * scale;
+    const btnW = 94 * scale;
     const btnH = 30 * scale;
     const btnX = x + width - padX - btnW;
     const btnY = sy + 18 * scale;
@@ -648,15 +648,14 @@ export function drawEditorialFlightMap(
     ctx.lineTo(x + width - padX, divY);
     ctx.stroke();
 
-    // 3-column calm metrics (inspired directly by Reference 5 bottom row!)
+    // 3-column calm metrics (always displays accurate full route distance like Google/Apple Maps)
     const colW = (width - padX * 2) / 3;
     const metricLabelY = divY + 14 * scale;
     const metricValY = divY + 30 * scale;
-    const liveKm = Math.max(1, Math.round(totalKm * Math.max(0.02, routeT)));
     const modeLabel = vehicle === "plane" ? "Flight" : vehicle === "car" ? "Drive" : "Ride";
 
     const cols = [
-      { label: "DISTANCE", val: formatDistanceKm(progress > 0.95 ? totalKm : liveKm) },
+      { label: "DISTANCE", val: formatDistanceKm(totalKm) },
       { label: "EST. TIME", val: estimateTravelDuration(totalKm, vehicle).replace(/^~/, "") },
       { label: "MODE", val: modeLabel },
     ];

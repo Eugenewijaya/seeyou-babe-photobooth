@@ -119,7 +119,35 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
 
   // Customization, camera filter, real track & city-level GPS/manual location state
   const [trackId, setTrackId] = useState<string>(DEFAULT_TRACK_ID);
-  const [selectedRealTrack, setSelectedRealTrack] = useState<RealMusicTrack | null>(null);
+  const [selectedRealTrack, setSelectedRealTrackState] = useState<RealMusicTrack | null>(null);
+
+  const setSelectedRealTrack = useCallback((track: RealMusicTrack | null) => {
+    setSelectedRealTrackState(track);
+    try {
+      if (track) {
+        window.localStorage.setItem("seeyou_babe_real_track", JSON.stringify(track));
+      } else {
+        window.localStorage.removeItem("seeyou_babe_real_track");
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("seeyou_babe_real_track");
+      if (saved) {
+        const parsed = JSON.parse(saved) as RealMusicTrack;
+        if (parsed && typeof parsed.id === "string" && typeof parsed.title === "string") {
+          setSelectedRealTrackState(parsed);
+        }
+      }
+    } catch {
+      // Ignore parse/storage issues
+    }
+  }, []);
+
   const [stripTheme, setStripTheme] = useState<StripPaperTheme>("rosy-paper");
   const [filterId, setFilterId] = useState<CameraFilterId>(DEFAULT_FILTER_ID);
   const [locA, setLocA] = useState<SelectedLocation>({

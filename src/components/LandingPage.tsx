@@ -163,10 +163,55 @@ export function LandingPage() {
           <p className="hero-meta-note">{BRAND.privacyNotice}</p>
         </div>
 
-        {/* Right Showcase: Authentic Layered iOS Webcore Collage (Real Generated Portraits + Frosted iOS Cards) */}
+        {/* Right Showcase: Balanced Side-by-Side iOS Webcore Collage (Zero Face Overlap) */}
         <div className="hero-collage-col" aria-label="Pratinjau photostrip dan kartu iOS">
           <div className="hero-collage-canvas">
-            {/* Editorial 4-pose real couple photostrip */}
+            {/* Left Stack: Authentic Frosted iOS AirDrop + Now Playing Cards */}
+            <div className="hero-ios-stack">
+              <div className="ios-glass-card hero-airdrop-float">
+                <div className="ios-airdrop-kicker">AirDrop</div>
+                <p className="ios-airdrop-body">
+                  <strong>Raka</strong> dari Jakarta mengirim 4 pose photobooth.
+                </p>
+                <div className="ios-airdrop-buttons">
+                  <a href="#contoh" className="ios-sheet-btn is-muted">
+                    Lihat dulu
+                  </a>
+                  <Link href="/booth" className="ios-sheet-btn is-primary">
+                    Terima
+                  </Link>
+                </div>
+              </div>
+
+              <div className="ios-glass-card hero-music-float">
+                {heroTrack?.coverUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={heroTrack.coverUrl} alt={heroTrack.title} className="hero-music-art" />
+                ) : (
+                  <div className="hero-music-art is-placeholder" aria-hidden="true" />
+                )}
+                <div className="hero-music-info">
+                  <span className="hero-music-label">Now Playing</span>
+                  <span className="hero-music-title">
+                    {heroTrack ? heroTrack.title : "Hey There Delilah"}
+                  </span>
+                  <span className="hero-music-artist">
+                    {heroTrack ? heroTrack.artist : "Plain White T's"}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="hero-music-play"
+                  onClick={toggleHeroTrack}
+                  disabled={!heroTrack}
+                  aria-label={isPlayingHeroTrack ? "Jeda lagu" : "Putar lagu"}
+                >
+                  {isPlayingHeroTrack ? "❚❚" : "▶"}
+                </button>
+              </div>
+            </div>
+
+            {/* Right: Crisp 4-pose real editorial couple photostrip */}
             <div className="hero-sample-strip">
               {SAMPLE_POSES.map((src, i) => (
                 <div key={src} className="hero-sample-frame">
@@ -182,50 +227,6 @@ export function LandingPage() {
                 <span>{BRAND.wordmark}</span>
                 <span>Jakarta — Tokyo · 5,784 km</span>
               </div>
-            </div>
-
-            {/* Authentic Frosted iOS AirDrop Card */}
-            <div className="ios-glass-card hero-airdrop-float">
-              <div className="ios-airdrop-kicker">AirDrop</div>
-              <p className="ios-airdrop-body">
-                <strong>Raka</strong> dari Jakarta mengirim 4 pose photobooth.
-              </p>
-              <div className="ios-airdrop-buttons">
-                <a href="#contoh" className="ios-sheet-btn is-muted">
-                  Lihat dulu
-                </a>
-                <Link href="/booth" className="ios-sheet-btn is-primary">
-                  Terima
-                </Link>
-              </div>
-            </div>
-
-            {/* Authentic Frosted Now-Playing Widget (Real Deezer Studio Audio!) */}
-            <div className="ios-glass-card hero-music-float">
-              {heroTrack?.coverUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={heroTrack.coverUrl} alt={heroTrack.title} className="hero-music-art" />
-              ) : (
-                <div className="hero-music-art is-placeholder" aria-hidden="true" />
-              )}
-              <div className="hero-music-info">
-                <span className="hero-music-label">Now Playing</span>
-                <span className="hero-music-title">
-                  {heroTrack ? heroTrack.title : "Hey There Delilah"}
-                </span>
-                <span className="hero-music-artist">
-                  {heroTrack ? heroTrack.artist : "Plain White T's"}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="hero-music-play"
-                onClick={toggleHeroTrack}
-                disabled={!heroTrack}
-                aria-label={isPlayingHeroTrack ? "Jeda lagu" : "Putar lagu"}
-              >
-                {isPlayingHeroTrack ? "❚❚" : "▶"}
-              </button>
             </div>
           </div>
         </div>
