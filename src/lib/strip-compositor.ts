@@ -87,7 +87,7 @@ function drawThematicPaperBackdrop(
       ctx.fill();
     }
     ctx.fillStyle = "#E89B48";
-    ctx.font = '600 18px "JetBrains Mono", monospace';
+    ctx.font = '600 18px "Montserrat", sans-serif';
     ctx.textAlign = "center";
     ctx.fillText("KODAK 400 · SEEYOU BABE", width / 2, 28);
     ctx.restore();
@@ -145,16 +145,16 @@ function drawJournalStamp(
     ctx.arc(0, 0, 48, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = accentColor;
-    ctx.font = '700 13px "JetBrains Mono", monospace';
+    ctx.font = '700 13px "Montserrat", sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("AIRMAIL", 0, -14);
-    ctx.font = '600 11px "JetBrains Mono", monospace';
+    ctx.font = '600 11px "Montserrat", sans-serif';
     ctx.fillText(dateStr, 0, 4);
     ctx.fillText("SEEYOU BABE", 0, 20);
   } else if (stampId === "miss-you") {
     ctx.fillStyle = "#E85D26";
-    ctx.font = '700 34px "Caveat", cursive';
+    ctx.font = 'italic 700 26px "Montserrat", sans-serif';
     ctx.textAlign = "center";
     ctx.fillText("see you soon ♡", 0, 0);
   } else if (stampId === "two-cities") {
@@ -162,11 +162,11 @@ function drawJournalStamp(
     ctx.lineWidth = 2.5;
     ctx.strokeRect(-78, -22, 156, 44);
     ctx.fillStyle = accentColor;
-    ctx.font = '700 13px "JetBrains Mono", monospace';
+    ctx.font = '700 13px "Montserrat", sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("TWO CITIES", 0, -6);
-    ctx.font = '500 11px "JetBrains Mono", monospace';
+    ctx.font = '600 11px "Montserrat", sans-serif';
     ctx.fillText("ONE STORY", 0, 10);
   }
 
@@ -232,29 +232,29 @@ export async function renderClassicStripCanvas(
   ctx.textAlign = "left";
 
   if (cleanNames) {
-    ctx.font = '700 42px "Caveat", cursive';
+    ctx.font = '700 34px "Montserrat", sans-serif';
     ctx.fillText(cleanNames, padX, height - 150);
   } else {
-    ctx.font = '700 28px "Fraunces", Georgia, serif';
+    ctx.font = '700 28px "Montserrat", sans-serif';
     ctx.fillText(BRAND.wordmark, padX, height - 146);
   }
 
   if (cleanNote) {
     ctx.save();
     ctx.globalAlpha = 0.86;
-    ctx.font = '600 28px "Caveat", cursive';
+    ctx.font = 'italic 500 24px "Poppins", sans-serif';
     ctx.fillText(cleanNote, padX, height - 102);
     ctx.restore();
   }
 
-  ctx.font = '600 21px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 20px "Montserrat", sans-serif';
   ctx.textAlign = "left";
   ctx.fillText(citiesLabel, padX, height - 52);
 
   ctx.save();
   ctx.globalAlpha = 0.72;
   ctx.textAlign = "right";
-  ctx.font = '500 18px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '500 18px "Poppins", sans-serif';
   ctx.fillText(`${BRAND.wordmark} · IG ${BRAND.creditHandle}`, width - padX, height - 52);
   ctx.restore();
 
@@ -298,7 +298,7 @@ export async function renderInstagramStoryCanvas(
   ctx.fillStyle = "#1A1918";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = '700 58px "Fraunces", Georgia, serif';
+  ctx.font = '800 54px "Montserrat", sans-serif';
   ctx.fillText(opts.coupleNames?.trim() || "Two cities, one story.", width / 2, 108);
 
   const fallbackA = findCityByName(opts.cityA ?? "") ?? { name: "Jakarta", lat: -6.21, lng: 106.85 };
@@ -308,7 +308,7 @@ export async function renderInstagramStoryCanvas(
   const distKm = typeof opts.distanceKm === "number" ? opts.distanceKm : calculateHaversineKm(pA, pB);
 
   ctx.fillStyle = "#E85D26";
-  ctx.font = '600 32px "Caveat", cursive';
+  ctx.font = 'italic 600 28px "Poppins", sans-serif';
   ctx.fillText(
     `${opts.cityA?.trim() || fallbackA.name} to ${opts.cityB?.trim() || fallbackB.name} · ${formatDistanceKm(distKm)}`,
     width / 2,
@@ -356,7 +356,7 @@ export async function renderInstagramStoryCanvas(
   ctx.restore();
 
   ctx.fillStyle = "#6B655D";
-  ctx.font = '500 22px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 21px "Montserrat", sans-serif';
   ctx.textAlign = "center";
   ctx.fillText(`${BRAND.appName}  ·  IG ${BRAND.creditHandle}`, width / 2, height - 48);
 

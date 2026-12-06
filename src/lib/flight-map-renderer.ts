@@ -194,9 +194,9 @@ function drawCalmPin(
   // Clean Apple/Google Maps frosted city tag
   const label = cityName.length > 18 ? `${cityName.slice(0, 17)}…` : cityName;
   const sub = liveCtx ? `${liveCtx.localTime} · ${liveCtx.tempC}°` : "";
-  ctx.font = `600 ${Math.round(11.5 * scale)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+  ctx.font = `600 ${Math.round(11.5 * scale)}px "Montserrat", sans-serif`;
   const mainW = ctx.measureText(label).width;
-  ctx.font = `500 ${Math.round(9.5 * scale)}px "JetBrains Mono", monospace`;
+  ctx.font = `500 ${Math.round(9.5 * scale)}px "Poppins", sans-serif`;
   const subW = sub ? ctx.measureText(sub).width : 0;
 
   const pillW = Math.max(mainW, subW) + 18 * scale;
@@ -218,12 +218,12 @@ function drawCalmPin(
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#18181B";
-  ctx.font = `600 ${Math.round(11.2 * scale)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+  ctx.font = `600 ${Math.round(11.2 * scale)}px "Montserrat", sans-serif`;
   ctx.fillText(label, pillX + 9 * scale, sub ? pillY + 11 * scale : pillY + pillH / 2);
 
   if (sub) {
     ctx.fillStyle = "#64748B";
-    ctx.font = `500 ${Math.round(9.2 * scale)}px "JetBrains Mono", monospace`;
+    ctx.font = `500 ${Math.round(9.2 * scale)}px "Poppins", sans-serif`;
     ctx.fillText(sub, pillX + 9 * scale, pillY + 23 * scale);
   }
 
@@ -570,7 +570,7 @@ export function drawEditorialFlightMap(
     ctx.stroke();
 
     ctx.fillStyle = "#18181B";
-    ctx.font = `600 ${Math.round(11.5 * scale)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+    ctx.font = `600 ${Math.round(11.5 * scale)}px "Montserrat", sans-serif`;
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     const routeTitle = `${cityA}  →  ${cityB}`;
@@ -582,7 +582,7 @@ export function drawEditorialFlightMap(
 
     // Tiny subtle attribution bottom-right of map pane
     ctx.fillStyle = "rgba(24, 24, 27, 0.42)";
-    ctx.font = `500 ${Math.round(8 * scale)}px "JetBrains Mono", monospace`;
+    ctx.font = `500 ${Math.round(8 * scale)}px "Poppins", sans-serif`;
     ctx.textAlign = "right";
     ctx.fillText("© Esri · OpenStreetMap", x + width - 10 * scale, y + mapViewH - 8 * scale);
     ctx.restore();
@@ -614,11 +614,11 @@ export function drawEditorialFlightMap(
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#18181B";
-    ctx.font = `700 ${Math.round(15 * scale)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+    ctx.font = `700 ${Math.round(15 * scale)}px "Montserrat", sans-serif`;
     ctx.fillText(cityB, x + padX, headerY);
 
     ctx.fillStyle = "#71717A";
-    ctx.font = `500 ${Math.round(10.5 * scale)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+    ctx.font = `500 ${Math.round(10.5 * scale)}px "Poppins", sans-serif`;
     const subline = contextB
       ? `Dari ${cityA} · ${contextB.localTime}, ${contextB.condition} ${contextB.tempC}°C`
       : `Dari ${cityA} · ${estimateTravelDuration(totalKm, vehicle)}`;
@@ -636,7 +636,7 @@ export function drawEditorialFlightMap(
 
     ctx.fillStyle = "#FFFFFF";
     ctx.textAlign = "center";
-    ctx.font = `600 ${Math.round(10.8 * scale)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+    ctx.font = `600 ${Math.round(10.8 * scale)}px "Poppins", sans-serif`;
     ctx.fillText(pct >= 98 ? "Arrived" : `Directions · ${pct}%`, btnX + btnW / 2, btnY + btnH / 2);
 
     // Hairline divider
@@ -664,11 +664,11 @@ export function drawEditorialFlightMap(
       const cxCol = x + padX + i * colW;
       ctx.textAlign = "left";
       ctx.fillStyle = "#94A3B8";
-      ctx.font = `600 ${Math.round(8.5 * scale)}px "JetBrains Mono", monospace`;
+      ctx.font = `600 ${Math.round(8.5 * scale)}px "Montserrat", sans-serif`;
       ctx.fillText(col.label, cxCol, metricLabelY);
 
       ctx.fillStyle = "#18181B";
-      ctx.font = `700 ${Math.round(12 * scale)}px "Plus Jakarta Sans", -apple-system, sans-serif`;
+      ctx.font = `700 ${Math.round(12 * scale)}px "Montserrat", sans-serif`;
       ctx.fillText(col.val, cxCol, metricValY);
     });
 

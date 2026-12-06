@@ -81,7 +81,7 @@ export function drawKineticLyricMotionGraph(
   // 1. STARRY SHIMMER (Dreamy Synth-Pop — masked word rise + twinkling stars + brush underline)
   if (style === "starry-shimmer") {
     const words = line.split(" ");
-    ctx.font = `900 ${fontSize}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+    ctx.font = `800 ${fontSize}px "Montserrat", sans-serif`;
     const spaceW = ctx.measureText(" ").width;
     const widths = words.map((w) => ctx.measureText(w).width);
     const totalW = widths.reduce((a, b) => a + b, 0) + spaceW * Math.max(0, words.length - 1);
@@ -114,7 +114,7 @@ export function drawKineticLyricMotionGraph(
   else if (style === "letterpress-wave") {
     const charCount = Math.max(1, Math.floor(line.length * clamp01(p / 0.52)));
     const visibleText = line.slice(0, charCount);
-    ctx.font = `800 ${Math.round(fontSize * 0.92)}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+    ctx.font = `700 ${Math.round(fontSize * 0.92)}px "Montserrat", sans-serif`;
     ctx.textAlign = "center";
     ctx.fillStyle = "#171616";
     ctx.fillText(visibleText, cx, y - 4);
@@ -143,7 +143,7 @@ export function drawKineticLyricMotionGraph(
   // 3. POLAROID FLOAT (Soft Indie Ballad — staggered buoyant float + floating lovestruck hearts)
   else if (style === "polaroid-float") {
     const words = line.split(" ");
-    ctx.font = `800 ${fontSize}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+    ctx.font = `700 ${fontSize}px "Montserrat", sans-serif`;
     const spaceW = ctx.measureText(" ").width;
     const widths = words.map((w) => ctx.measureText(w).width);
     const totalW = widths.reduce((a, b) => a + b, 0) + spaceW * Math.max(0, words.length - 1);
@@ -181,7 +181,7 @@ export function drawKineticLyricMotionGraph(
     ctx.translate(cx, y);
     ctx.scale(popScale, popScale);
 
-    ctx.font = `900 ${fontSize}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+    ctx.font = `800 ${fontSize}px "Montserrat", sans-serif`;
     const textW = Math.min(width - 40, ctx.measureText(line).width);
     const pillW = textW + 40;
     const pillH = fontSize + 22;

@@ -242,12 +242,12 @@ function drawCollageStripOnCanvas(
   ctx.fillStyle = theme.footerColor;
   ctx.textBaseline = "middle";
   if (assets.coupleNames) {
-    ctx.font = `700 ${Math.max(16, Math.round(stripW * 0.048))}px "Caveat", cursive`;
+    ctx.font = `700 ${Math.max(15, Math.round(stripW * 0.042))}px "Montserrat", sans-serif`;
     ctx.textAlign = "left";
     ctx.fillText(assets.coupleNames, x + padX, y + stripH - footerH * 0.65);
   }
   const footY = y + stripH - footerH * 0.3;
-  ctx.font = `500 ${Math.max(10, Math.round(stripW * 0.026))}px "JetBrains Mono", ui-monospace, monospace`;
+  ctx.font = `600 ${Math.max(10, Math.round(stripW * 0.025))}px "Montserrat", sans-serif`;
   ctx.textAlign = "left";
   ctx.fillText(BRAND.wordmark, x + padX, footY);
   ctx.textAlign = "right";
@@ -281,7 +281,7 @@ export function drawAnimatedStoryFrame(
 
   if (isLandscape) {
     ctx.fillStyle = "#6B655D";
-    ctx.font = '500 14px "JetBrains Mono", monospace';
+    ctx.font = '600 14px "Montserrat", sans-serif';
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillText(BRAND.wordmark, 44, 44);
@@ -312,7 +312,7 @@ export function drawAnimatedStoryFrame(
     drawCollageStripOnCanvas(ctx, w - 418, 92 + (1 - stripEnter) * 48, 374, assets, 1.1, timeSec, stripEnter);
 
     ctx.fillStyle = "#6B655D";
-    ctx.font = '500 13px "JetBrains Mono", monospace';
+    ctx.font = '500 13px "Poppins", sans-serif';
     ctx.textAlign = "left";
     ctx.fillText(`${BRAND.appName} · ${BRAND.creditHandle}`, 44, h - 34);
     return;
@@ -321,7 +321,7 @@ export function drawAnimatedStoryFrame(
   // Minimal editorial top header
   ctx.save();
   ctx.fillStyle = "#6B655D";
-  ctx.font = `500 ${isFeed34 ? 14 : 15}px "JetBrains Mono", monospace`;
+  ctx.font = `600 ${isFeed34 ? 14 : 15}px "Montserrat", sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(
@@ -342,13 +342,13 @@ export function drawAnimatedStoryFrame(
     const headY = (isFeed34 ? 88 : 110) + (1 - introEase) * 14;
 
     ctx.fillStyle = "#1A1918";
-    ctx.font = `700 ${isFeed34 ? 44 : 46}px "Fraunces", Georgia, serif`;
+    ctx.font = `800 ${isFeed34 ? 42 : 44}px "Montserrat", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     ctx.fillText(assets.coupleNames || `${assets.cityA} to ${assets.cityB}`, w / 2, headY);
 
     ctx.fillStyle = "#E85D26";
-    ctx.font = '600 24px "Caveat", cursive';
+    ctx.font = 'italic 600 22px "Poppins", sans-serif';
     ctx.fillText(
       `${assets.cityA} — ${assets.cityB} · ${formatDistanceKm(assets.distanceKm)} (${estimateTravelDuration(assets.distanceKm, assets.vehicle)})`,
       w / 2,
@@ -385,7 +385,7 @@ export function drawAnimatedStoryFrame(
     ctx.restore();
 
     ctx.fillStyle = "#1D3C34";
-    ctx.font = `600 ${isFeed34 ? 28 : 30}px "Caveat", cursive`;
+    ctx.font = `italic 600 ${isFeed34 ? 24 : 26}px "Poppins", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(captionText, w / 2, Math.min(h - 90, mapY + mapH + 54));
@@ -410,7 +410,7 @@ export function drawAnimatedStoryFrame(
     ctx.fill();
 
     ctx.fillStyle = "#FAF6F0";
-    ctx.font = '600 15px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.font = '600 15px "Poppins", -apple-system, sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(
@@ -425,7 +425,7 @@ export function drawAnimatedStoryFrame(
     const stripH = drawCollageStripOnCanvas(ctx, stripX, stripY, stripW, assets, 5.25, timeSec, enter);
 
     ctx.fillStyle = "#E85D26";
-    ctx.font = `600 ${isFeed34 ? 28 : 30}px "Caveat", cursive`;
+    ctx.font = `italic 600 ${isFeed34 ? 24 : 26}px "Poppins", sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(captionText, w / 2, Math.min(h - 84, stripY + stripH + 44));
@@ -435,7 +435,7 @@ export function drawAnimatedStoryFrame(
 
   ctx.save();
   ctx.fillStyle = "#8C8479";
-  ctx.font = '500 13px "JetBrains Mono", monospace';
+  ctx.font = '500 13px "Montserrat", sans-serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(`${BRAND.appName}  ·  ${BRAND.creditHandle}`, w / 2, h - 34);
