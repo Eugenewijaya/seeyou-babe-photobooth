@@ -584,7 +584,7 @@ export function drawEditorialFlightMap(
     ctx.fillStyle = "rgba(24, 24, 27, 0.42)";
     ctx.font = `500 ${Math.round(8 * scale)}px "JetBrains Mono", monospace`;
     ctx.textAlign = "right";
-    ctx.fillText("© OpenStreetMap · CARTO", x + width - 10 * scale, y + mapViewH - 8 * scale);
+    ctx.fillText("© Esri · OpenStreetMap", x + width - 10 * scale, y + mapViewH - 8 * scale);
     ctx.restore();
   }
 

@@ -2109,6 +2109,10 @@ select {
     width: min(296px, 88vw);
   }
 
+  .filter-chip-scroller {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .calm-panel,
   .ios-share-sheet,
   .calm-drawer {

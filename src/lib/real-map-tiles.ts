@@ -2,7 +2,6 @@ import type { GeoPoint } from "@/lib/geo";
 
 const TILE_SIZE = 256;
 const MAX_MERCATOR_LAT = 85.05112878;
-const SUBDOMAINS = ["a", "b", "c"] as const;
 
 export interface LoadedTileSet {
   tiles: Map<string, HTMLImageElement>;
@@ -68,8 +67,8 @@ export function computeRouteViewport(
 function getTileUrl(z: number, x: number, y: number): string {
   const n = 2 ** z;
   const wrappedX = ((x % n) + n) % n;
-  const sub = SUBDOMAINS[(wrappedX + y) % SUBDOMAINS.length];
-  return `https://${sub}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${wrappedX}/${y}@2x.png`;
+  // Esri ArcGIS World Topo Map uses {z}/{y}/{x} — clean Apple Maps pastel aesthetic, CORS *, zero API key
+  return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${y}/${wrappedX}`;
 }
 
 function loadTile(z: number, x: number, y: number): Promise<HTMLImageElement | null> {
