@@ -11,10 +11,8 @@ export interface GeoPoint {
   lng: number;
 }
 
-/**
- * Curated city catalog covering major Indonesian & international LDR hubs.
- * Enables 100% Rp 0, offline-safe, zero-API-key distance calculation and map plotting.
- */
+export type TravelVehicle = "plane" | "car" | "scooter";
+
 export const CITY_PRESETS: readonly CityPreset[] = [
   // Indonesia
   { name: "Jakarta", country: "Indonesia", code: "JKT", lat: -6.21, lng: 106.85 },
@@ -96,19 +94,12 @@ export const CITY_PRESETS: readonly CityPreset[] = [
   { name: "São Paulo", country: "Brazil", code: "GRU", lat: -23.55, lng: -46.63 },
 ] as const;
 
-/**
- * Fuzzes GPS coordinates to 2 decimal places (~1.1 km city-level accuracy)
- * so home addresses are never persisted or exposed.
- */
 export function roundCoordinateForPrivacy(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-/**
- * Computes exact great-circle distance in kilometers between two coordinates (Haversine formula).
- */
 export function calculateHaversineKm(a: GeoPoint, b: GeoPoint): number {
-  const R = 6371; // Earth mean radius in km
+  const R = 6371;
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
@@ -154,7 +145,38 @@ export function formatDistanceKm(km: number): string {
   return `${new Intl.NumberFormat("en-US").format(Math.max(0, Math.round(km)))} KM`;
 }
 
-export function estimateFlightDuration(km: number): string {
+/**
+ * Recommends a playful travel vehicle based on couple distance:
+ * - < 80 km     : Cute Scooter / Vespa ("motoran")
+ * - 80 - 750 km : Cute Roadtrip Car ("mobil bucin")
+ * - > 750 km    : Airplane ("pesawat")
+ */
+export function recommendVehicleForDistance(km: number): TravelVehicle {
+  if (km < 80) return "scooter";
+  if (km <= 750) return "car";
+  return "plane";
+}
+
+export function estimateTravelDuration(km: number, vehicle: TravelVehicle = "plane"): string {
+  if (km < 5) return "Same neighborhood ♥";
+
+  if (vehicle === "scooter") {
+    const roadKm = km * 1.25;
+    const hoursFloat = roadKm / 42;
+    const hours = Math.floor(hoursFloat);
+    const mins = Math.max(10, Math.round((hoursFloat - hours) * 60));
+    return hours === 0 ? `~${mins}m motoran` : `~${hours}h ${mins}m motoran`;
+  }
+
+  if (vehicle === "car") {
+    const roadKm = km * 1.22;
+    const hoursFloat = roadKm / 72;
+    const hours = Math.floor(hoursFloat);
+    const mins = Math.round((hoursFloat - hours) * 60);
+    if (hours === 0) return `~${Math.max(15, mins)}m drive`;
+    return mins === 0 ? `~${hours}h roadtrip` : `~${hours}h ${mins}m roadtrip`;
+  }
+
   if (km < 30) return "Same city";
   const hoursFloat = km / 820 + 0.45;
   const hours = Math.floor(hoursFloat);
@@ -162,6 +184,16 @@ export function estimateFlightDuration(km: number): string {
   if (hours === 0) return `~${Math.max(25, mins)}m flight`;
   if (mins === 0) return `~${hours}h flight`;
   return `~${hours}h ${mins}m flight`;
+}
+
+export function estimateFlightDuration(km: number): string {
+  return estimateTravelDuration(km, "plane");
+}
+
+export function getVehicleSymbol(vehicle: TravelVehicle): string {
+  if (vehicle === "car") return "🚗";
+  if (vehicle === "scooter") return "🛵";
+  return "✈";
 }
 
 export function getCityAirportCode(name?: string): string {

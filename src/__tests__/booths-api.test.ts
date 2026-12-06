@@ -56,7 +56,7 @@ describe("seeyou babe photobooth API Lifecycle, Dual TTL & Negative Security Tes
         method: "POST",
         headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.1" },
         body: JSON.stringify({
-          trackId: "winter-chime",
+          trackId: "prettiest-glow",
           stripTheme: "rosy-paper",
           cityA: "Jakarta",
           latA: -6.208763,
@@ -167,7 +167,7 @@ describe("seeyou babe photobooth API Lifecycle, Dual TTL & Negative Security Tes
         method: "POST",
         headers: { "Content-Type": "application/json", "x-forwarded-for": "10.0.0.9" },
         body: JSON.stringify({
-          trackId: "winter-chime",
+          trackId: "prettiest-glow",
           stripTheme: "rosy-paper",
           cityA: "Bandung",
           frames: makeFourFrames(120),

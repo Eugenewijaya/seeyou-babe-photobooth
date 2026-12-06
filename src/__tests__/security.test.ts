@@ -72,7 +72,7 @@ describe("Security utilities", () => {
       avgLuminance: 120,
     };
     const xssResult = CreateBoothSchema.safeParse({
-      trackId: "winter-chime",
+      trackId: "prettiest-glow",
       stripTheme: "rosy-paper",
       cityA: "<script>alert(1)</script>",
       frames: [frame, frame, frame, frame],
@@ -80,7 +80,7 @@ describe("Security utilities", () => {
     expect(xssResult.success).toBe(false);
 
     const validResult = CreateBoothSchema.safeParse({
-      trackId: "winter-chime",
+      trackId: "prettiest-glow",
       stripTheme: "rosy-paper",
       cityA: "Jakarta",
       frames: [frame, frame, frame, frame],

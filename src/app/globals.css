@@ -1076,3 +1076,74 @@ body {
     max-width: 340px;
   }
 }
+
+/* ---------- V2.1 Video Studio Controls (9:16 / 4:3 / 3:4 + Cute Vehicles + Song Picker) ---------- */
+.flight-preview-card.is-wide {
+  width: min(520px, 92vw);
+}
+
+.flight-canvas-wrap.ratio-9x16 {
+  aspect-ratio: 9 / 16;
+  max-width: 340px;
+}
+
+.flight-canvas-wrap.ratio-4x3 {
+  aspect-ratio: 4 / 3;
+  max-width: 520px;
+}
+
+.flight-canvas-wrap.ratio-3x4 {
+  aspect-ratio: 3 / 4;
+  max-width: 380px;
+}
+
+.video-chip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.mini-toggle-chip {
+  border: 1px solid var(--border-hairline);
+  background-color: rgba(250, 248, 247, 0.8);
+  color: var(--ink-body);
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 500;
+  padding: 0.36rem 0.72rem;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.mini-toggle-chip:hover:not(:disabled) {
+  border-color: var(--ink-charcoal);
+}
+
+.mini-toggle-chip.is-active {
+  background-color: var(--ink-charcoal);
+  border-color: var(--ink-charcoal);
+  color: var(--paper-frame);
+}
+
+.video-song-picker {
+  width: 100%;
+  padding: 0.65rem 0.78rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-hairline);
+  background-color: rgba(250, 248, 247, 0.74);
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  text-align: left;
+}
+
+.custom-audio-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}

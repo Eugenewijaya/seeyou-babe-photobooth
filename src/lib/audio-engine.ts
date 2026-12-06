@@ -1,9 +1,8 @@
 import type { TrackManifest } from "@/config/tracks";
 
 /**
- * Zero-dependency Web Audio synthesizer for original warm lo-fi/chime chords,
- * countdown ticks, mechanical camera shutter clicks, printer dispense SFX,
- * AND recordable MediaStream audio tracks for IG Story & 30s Promo video export!
+ * Zero-dependency Web Audio synthesizer + optional user-owned local audio file mixer
+ * for IG Story & 30s Promo video export. Always unlocked inside user click gesture.
  */
 class BoothAudioEngine {
   private ctx: AudioContext | null = null;
@@ -56,11 +55,11 @@ class BoothAudioEngine {
       const filter = ctx.createBiquadFilter();
       const gain = ctx.createGain();
 
-      osc.type = track.id === "midnight-vinyl" ? "triangle" : "sine";
+      osc.type = track.id === "across-the-miles" ? "triangle" : "sine";
       osc.frequency.setValueAtTime(freq, now + idx * 0.025);
 
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(1400, now);
+      filter.frequency.setValueAtTime(1450, now);
 
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.linearRampToValueAtTime(0.036, now + 0.14);
@@ -80,7 +79,7 @@ class BoothAudioEngine {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
 
-      osc.type = "sine";
+      osc.type = track.id === "like-you-much" ? "triangle" : "sine";
       osc.frequency.setValueAtTime(freq, t);
 
       gain.gain.setValueAtTime(0.0001, t);
@@ -96,19 +95,61 @@ class BoothAudioEngine {
   }
 
   /**
-   * Schedules a full warm soundtrack into a MediaStreamAudioDestinationNode
-   * so exported IG Story videos (10s) and 30s Promo videos include audio!
+   * Builds a recordable audio MediaStream for client-side video export.
+   * Supports EITHER a user-selected local MP3/M4A/WAV file (100% on-device, never uploaded!)
+   * OR the built-in royalty-free Web Audio accompaniment for the chosen track vibe.
    */
-  public startExportSoundtrack(
+  public async startExportSoundtrack(
     track: TrackManifest,
     durationSec: number,
-  ): { stream: MediaStream; stop: () => void } | null {
+    customAudioFile?: File | null,
+  ): Promise<{ stream: MediaStream; stop: () => void } | null> {
     const ctx = this.unlock();
     if (!ctx || typeof ctx.createMediaStreamDestination !== "function") return null;
 
     const dest = ctx.createMediaStreamDestination();
-    const timers: number[] = [];
 
+    // Option 1: User-owned local MP3/M4A/WAV file (or licensed local track URL)
+    if (customAudioFile || track.customAudioUrl) {
+      try {
+        const arrayBuffer = customAudioFile
+          ? await customAudioFile.arrayBuffer()
+          : await (await fetch(track.customAudioUrl!)).arrayBuffer();
+        const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+        const source = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        source.buffer = audioBuffer;
+        source.loop = true;
+
+        const now = ctx.currentTime;
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.85, now + 0.45);
+        gain.gain.setValueAtTime(0.85, Math.max(now + 0.5, now + durationSec - 0.8));
+        gain.gain.linearRampToValueAtTime(0.001, now + durationSec);
+
+        source.connect(gain);
+        gain.connect(dest);
+        if (!this.muted) gain.connect(ctx.destination);
+        source.start(now);
+
+        return {
+          stream: dest.stream,
+          stop: () => {
+            try {
+              source.stop();
+            } catch {
+              // Already stopped
+            }
+            dest.disconnect();
+          },
+        };
+      } catch {
+        // Fall through cleanly to built-in synth if file couldn't be decoded
+      }
+    }
+
+    // Option 2: Built-in royalty-free Web Audio synthesizer
+    const timers: number[] = [];
     const barSec = Math.max(2.2, track.barDurationMs / 1000);
     const totalBars = Math.ceil(durationSec / barSec);
 

@@ -104,7 +104,7 @@ export function PromoPlayer() {
 
     try {
       const videoStream = canvas.captureStream(30);
-      const soundtrack = boothAudio.startExportSoundtrack(TRACKS[0], PROMO_DURATION_SEC);
+      const soundtrack = await boothAudio.startExportSoundtrack(TRACKS[0], PROMO_DURATION_SEC);
       const tracks: MediaStreamTrack[] = [...videoStream.getVideoTracks()];
       if (soundtrack) tracks.push(...soundtrack.stream.getAudioTracks());
 

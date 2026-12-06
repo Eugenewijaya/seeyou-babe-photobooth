@@ -441,16 +441,23 @@ export function drawPromoVideoFrame(
 
       const mapW = isVertical ? w - 88 : 820;
       const mapH = isVertical ? 680 : 440;
+      const promoVehicle = local < 1.3 ? "plane" : local < 2.5 ? "car" : "scooter";
       drawEditorialFlightMap(ctx, {
         x: (w - mapW) / 2,
         y: (isVertical ? 260 : 226) + (1 - mapEnter) * 32,
         width: mapW,
         height: mapH,
-        cityA: "Jakarta",
+        cityA: promoVehicle === "plane" ? "Jakarta" : "Jakarta",
         pointA: { lat: -6.21, lng: 106.85 },
-        cityB: "Tokyo",
-        pointB: { lat: 35.68, lng: 139.69 },
+        cityB: promoVehicle === "plane" ? "Tokyo" : promoVehicle === "car" ? "Bandung" : "Bogor",
+        pointB:
+          promoVehicle === "plane"
+            ? { lat: 35.68, lng: 139.69 }
+            : promoVehicle === "car"
+              ? { lat: -6.91, lng: 107.61 }
+              : { lat: -6.6, lng: 106.8 },
         progress: flightP,
+        vehicle: promoVehicle,
         radius: 22,
         showHud: true,
       });
@@ -538,9 +545,9 @@ export function drawPromoVideoFrame(
     ctx.fillText("MADE FOR IG STORY & KEEPSAKES", infoX, infoBaseY);
 
     const pills = [
-      "✈  ANIMATED FLIGHT MAP VIDEO",
-      "⏱  24-HOUR INVITE LINK · 7-DAY AUTO-DELETE",
-      "🔒  PRIVATE & GENERATED ON YOUR DEVICE",
+      "✈🚗🛵  CUTE FLIGHT, CAR & SCOOTER MAPS + LYRIC MOTION",
+      "🎬  IG STORY 9:16 · LANDSCAPE 4:3 · FEED 3:4 VIDEO",
+      "⏱  24H LINK · 7-DAY AUTO-DELETE · ON-DEVICE EXPORT",
     ];
     pills.forEach((label, idx) => {
       const pE = easeOutQuint((local - 0.35 - idx * 0.25) / 0.55);
