@@ -1118,12 +1118,12 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
           </Link>
           <button
             type="button"
-            className="nav-chip-btn"
+            className="nav-chip-btn nav-sound-btn"
             onClick={toggleMute}
             aria-label={muted ? "Unmute sound" : "Mute sound"}
           >
             {muted ? <SoundOffIcon /> : <SoundOnIcon />}
-            <span>{muted ? "Mute" : "Sound"}</span>
+            <span className="nav-sound-label">{muted ? "Mute" : "Sound"}</span>
           </button>
         </div>
       </header>
