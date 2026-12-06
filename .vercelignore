@@ -6,6 +6,6 @@ node_modules/
 docs/
 PRD.md
 DESIGN.md
-*.mp4
+/*.mp4
 *.wav
 *.log
