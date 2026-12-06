@@ -58,7 +58,6 @@
         overflow: hidden;
       }
 
-      /* Balanced vertical stage safe from top HUD and bottom caption overlay */
       .stage {
         position: relative;
         width: 100%;
@@ -70,7 +69,7 @@
         justify-content: center;
       }
 
-      /* Persistent top editorial brand chrome */
+      /* Persistent top editorial brand chrome (clean brand only, zero personal credit) */
       .brand-chrome {
         position: absolute;
         top: 66px;
@@ -205,11 +204,29 @@
 
       .city-card {
         width: 100%;
-        padding: 40px 44px;
+        padding: 34px 38px;
         display: flex;
         align-items: center;
         justify-content: space-between;
         color: #ffffff;
+        gap: 24px;
+      }
+
+      .city-left-group {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+      }
+
+      .city-avatar {
+        width: 122px;
+        height: 122px;
+        border-radius: 24px;
+        border: 4px solid #ffffff;
+        box-shadow: 0 8px 0 rgba(24, 20, 20, 0.35);
+        object-fit: cover;
+        object-position: center top;
+        flex-shrink: 0;
       }
 
       .city-card-a {
@@ -223,7 +240,7 @@
       .city-name {
         font-family: var(--font-display);
         font-weight: 900;
-        font-size: 100px;
+        font-size: 94px;
         line-height: 0.9;
         letter-spacing: -0.02em;
       }
@@ -260,23 +277,23 @@
         font-weight: 800;
       }
 
-      /* ================= SCENE 3: 3D SPLIT-STRIP LIVE DEMO ================= */
+      /* ================= SCENE 3: 3D REAL 3-POSE SPLIT-STRIP ================= */
       #scene-3 {
         background: linear-gradient(180deg, #e7eeff 0%, #f4edff 100%);
       }
 
       .strip-stage-3d {
         perspective: 1400px;
-        margin-top: 34px;
+        margin-top: 30px;
         position: relative;
       }
 
       .photostrip {
-        width: 492px;
+        width: 536px;
         padding: 18px 18px 22px;
         background: #ffffff;
         border: 4px solid var(--ink);
-        border-radius: 14px;
+        border-radius: 16px;
         box-shadow: 0 22px 0 rgba(24, 20, 20, 0.14), 0 12px 0 var(--ink);
         display: flex;
         flex-direction: column;
@@ -287,11 +304,11 @@
       .strip-row {
         position: relative;
         width: 100%;
-        height: 202px;
+        height: 266px;
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 0;
-        background: #1b1818;
+        background: #1b222a;
         overflow: hidden;
       }
 
@@ -300,6 +317,21 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
+      }
+
+      .strip-photo {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .pose1-left {
+        object-position: right center;
+      }
+
+      .pose1-right {
+        object-position: left center;
       }
 
       .strip-flash {
@@ -318,9 +350,9 @@
         justify-content: center;
         font-family: var(--font-display);
         font-weight: 900;
-        font-size: 112px;
+        font-size: 118px;
         color: #ffffff;
-        text-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+        text-shadow: 0 6px 22px rgba(0, 0, 0, 0.65);
         opacity: 0;
         pointer-events: none;
       }
@@ -477,7 +509,7 @@
         transform-origin: bottom center;
       }
 
-      /* ================= SCENE 5: PRINTER + 3 VIDEO FORMATS ================= */
+      /* ================= SCENE 5: PRINTER + REAL 3-POSE STRIP + 3 FORMATS ================= */
       #scene-5 {
         background: linear-gradient(180deg, #fff0be 0%, #fff7df 100%);
       }
@@ -514,7 +546,7 @@
 
       .printer-mask {
         width: 520px;
-        height: 610px;
+        height: 615px;
         overflow: hidden;
         margin-top: -10px;
         display: flex;
@@ -609,8 +641,8 @@
         text-transform: uppercase;
       }
 
-      .s6-credit {
-        margin-top: 50px;
+      .s6-url-pill {
+        margin-top: 48px;
         padding: 16px 36px;
         border-radius: 999px;
         background: rgba(255, 248, 243, 0.14);
@@ -619,7 +651,7 @@
         font-size: 28px;
         font-weight: 700;
         color: var(--cream);
-        letter-spacing: 0.03em;
+        letter-spacing: 0.02em;
       }
     </style>
   </head>
@@ -644,7 +676,7 @@
       <!-- Persistent Top Editorial Brand Chrome -->
       <div class="brand-chrome" data-layout-allow-safe-zone>
         <span class="chrome-pill" data-layout-allow-safe-zone>★ seeyou babe</span>
-        <span class="chrome-pill" style="background: #ffd166" data-layout-allow-safe-zone>IG @epidoey</span>
+        <span class="chrome-pill" style="background: #ffd166" data-layout-allow-safe-zone>LDR EDITION ♥</span>
       </div>
       <div class="progress-rail" data-layout-allow-safe-zone>
         <div id="progress-fill"></div>
@@ -685,7 +717,7 @@
         </div>
       </section>
 
-      <!-- ================= SCENE 2 (4.5s - 9.5s): STORY & SOLUTION ================= -->
+      <!-- ================= SCENE 2 (4.5s - 9.5s): STORY & REAL AVATAR SPLIT ================= -->
       <section
         id="scene-2"
         class="clip"
@@ -698,27 +730,35 @@
 
         <div class="stage">
           <div class="city-stack">
+            <!-- Cowok (Kiri) · Jakarta -->
             <div id="s2-card-a" class="pop-card city-card city-card-a" data-layout-allow-safe-zone>
-              <div>
-                <div class="city-meta" data-layout-allow-safe-zone>KAMU · POSISI KIRI</div>
-                <div class="city-name" data-layout-allow-safe-zone>JAKARTA</div>
+              <div class="city-left-group">
+                <img src="./assets/poses/boy-pose-1.jpg" alt="Cowok kiri" class="city-avatar" />
+                <div>
+                  <div class="city-meta" data-layout-allow-safe-zone>KAMU · KIRI</div>
+                  <div class="city-name" data-layout-allow-safe-zone>JAKARTA</div>
+                </div>
               </div>
               <div class="city-meta" data-layout-allow-safe-zone style="font-size: 30px">21:00 WIB</div>
             </div>
 
             <div id="s2-vs" class="sticker s2-vs-badge" data-layout-allow-safe-zone>⚡ 5,784 KM? SANTAI!</div>
 
+            <!-- Cewek (Kanan) · Tokyo -->
             <div id="s2-card-b" class="pop-card city-card city-card-b" data-layout-allow-safe-zone>
-              <div>
-                <div class="city-meta" data-layout-allow-safe-zone>AYANG · POSISI KANAN</div>
-                <div class="city-name" data-layout-allow-safe-zone>TOKYO</div>
+              <div class="city-left-group">
+                <img src="./assets/poses/girl-pose-1.jpg" alt="Cewek kanan" class="city-avatar" />
+                <div>
+                  <div class="city-meta" data-layout-allow-safe-zone>AYANG · KANAN</div>
+                  <div class="city-name" data-layout-allow-safe-zone>TOKYO</div>
+                </div>
               </div>
               <div class="city-meta" data-layout-allow-safe-zone style="font-size: 30px">23:00 JST</div>
             </div>
           </div>
 
           <div id="s2-headline" class="headline-xl" data-layout-allow-safe-zone style="font-size: 112px; color: var(--ink);">
-            4 POSE · 1 LAGU<br /><span style="color: var(--coral-deep);">2 KOTA BERBEDA!</span>
+            3 POSE · 1 LAGU<br /><span style="color: var(--coral-deep);">2 KOTA BERBEDA!</span>
           </div>
 
           <div class="s2-pills">
@@ -729,7 +769,7 @@
         </div>
       </section>
 
-      <!-- ================= SCENE 3 (9.5s - 15.5s): 3D SPLIT-STRIP LIVE DEMO ================= -->
+      <!-- ================= SCENE 3 (9.5s - 15.5s): 3D REAL 3-POSE SPLIT-STRIP ================= -->
       <section
         id="scene-3"
         class="clip"
@@ -741,129 +781,52 @@
         <div class="orb" data-layout-allow-overflow style="width: 360px; height: 360px; background: rgba(24, 194, 156, 0.22); bottom: 180px; left: -120px;"></div>
 
         <div class="stage">
-          <div id="s3-badge" class="sticker" data-layout-allow-safe-zone style="background: #2358eb; color: #ffffff; margin-bottom: 20px;">
+          <div id="s3-badge" class="sticker" data-layout-allow-safe-zone style="background: #2358eb; color: #ffffff; margin-bottom: 18px;">
             ★ CARA MAINNYA SIMPEL POL!
           </div>
           <div id="s3-title" class="headline-xl" data-layout-allow-safe-zone style="font-size: 90px; color: var(--ink);">
-            KAMU KIRI, AYANG KANAN<br /><span style="color: var(--coral-deep);">NYATU TANPA BATAS!</span>
+            COWOK KIRI, CEWEK KANAN<br /><span style="color: var(--coral-deep);">NYATU TANPA BATAS!</span>
           </div>
 
           <div class="strip-stage-3d">
             <div id="s3-strip" class="photostrip" data-layout-allow-overflow>
-              <!-- Row 1: Completing Hand-Heart across 0px seam -->
+              <!-- Pose 1: Real Hand-Heart fusing across 0px seam -->
               <div class="strip-row">
                 <div id="s3-l0" class="strip-cell" style="opacity: 0;">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#DDDAD7"/>
-                    <path d="M12 106 C18 76, 36 68, 58 68 C78 68, 92 78, 98 106 Z" fill="#2A2828"/>
-                    <ellipse cx="56" cy="44" rx="18" ry="22" fill="#BDB7B2"/>
-                    <path d="M37 42 C36 22, 52 16, 66 20 C76 23, 76 34, 73 42 C68 32, 46 31, 37 42 Z" fill="#1D1B1B"/>
-                    <circle cx="51" cy="44" r="2" fill="#1D1B1B"/><circle cx="64" cy="44" r="2" fill="#1D1B1B"/>
-                    <path d="M53 54 Q58 58 63 54" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <path d="M88 76 C94 56, 108 50, 120 60 L120 71 C111 64, 102 69, 98 78 L120 93 L120 101 L86 84 Z" fill="#CFC9C4" stroke="#4D4846" stroke-width="1.3"/>
-                  </svg>
+                  <img src="./assets/poses/boy-pose-1.jpg" alt="Pose 1 kiri" class="strip-photo pose1-left" />
                 </div>
                 <div id="s3-r0" class="strip-cell" style="opacity: 0;">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#E3E0DD"/>
-                    <path d="M22 106 C28 78, 44 70, 66 70 C88 70, 102 80, 108 106 Z" fill="#3B3838"/>
-                    <path d="M40 34 C40 16, 86 16, 88 46 C90 66, 94 82, 86 92 L42 90 C36 74, 38 50, 40 34 Z" fill="#1F1D1D"/>
-                    <ellipse cx="64" cy="46" rx="17" ry="21" fill="#CFCAC5"/>
-                    <circle cx="57" cy="46" r="2" fill="#1D1B1B"/><circle cx="70" cy="46" r="2" fill="#1D1B1B"/>
-                    <path d="M58 55 Q63 59 68 55" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <path d="M32 76 C26 56, 12 50, 0 60 L0 71 C9 64, 18 69, 22 78 L0 93 L0 101 L34 84 Z" fill="#D5CFC9" stroke="#4D4846" stroke-width="1.3"/>
-                  </svg>
+                  <img src="./assets/poses/girl-pose-1.jpg" alt="Pose 1 kanan" class="strip-photo pose1-right" />
                 </div>
                 <div id="s3-cd0" class="strip-countdown">3</div>
                 <div id="s3-fl0" class="strip-flash"></div>
               </div>
 
-              <!-- Row 2: Mutual Gaze -->
+              <!-- Pose 2: Real Pointing & Cute Blushing Cheeks -->
               <div class="strip-row">
                 <div id="s3-l1" class="strip-cell" style="opacity: 0;">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#DDDAD7"/>
-                    <path d="M16 106 C22 76, 44 68, 66 70 C88 72, 100 84, 106 106 Z" fill="#2A2828"/>
-                    <ellipse cx="68" cy="45" rx="18" ry="21" fill="#BDB7B2"/>
-                    <path d="M48 40 C50 20, 72 16, 84 26 C89 32, 86 42, 84 44 C78 32, 58 30, 48 40 Z" fill="#1D1B1B"/>
-                    <circle cx="71" cy="44" r="2" fill="#1D1B1B"/><circle cx="81" cy="44" r="2" fill="#1D1B1B"/>
-                    <path d="M72 54 Q77 57 81 53" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-                  </svg>
+                  <img src="./assets/poses/boy-pose-2.jpg" alt="Pose 2 kiri" class="strip-photo" />
                 </div>
                 <div id="s3-r1" class="strip-cell" style="opacity: 0;">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#E3E0DD"/>
-                    <path d="M14 106 C20 82, 34 72, 56 70 C78 68, 98 78, 104 106 Z" fill="#3B3838"/>
-                    <path d="M32 34 C34 16, 78 18, 82 48 C84 68, 88 84, 78 94 L34 90 C28 72, 30 50, 32 34 Z" fill="#1F1D1D"/>
-                    <ellipse cx="52" cy="46" rx="17" ry="21" fill="#CFCAC5"/>
-                    <circle cx="40" cy="45" r="2" fill="#1D1B1B"/><circle cx="50" cy="45" r="2" fill="#1D1B1B"/>
-                    <path d="M41 55 Q46 58 51 54" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-                  </svg>
+                  <img src="./assets/poses/girl-pose-2.jpg" alt="Pose 2 kanan" class="strip-photo" />
                 </div>
                 <div id="s3-fl1" class="strip-flash"></div>
               </div>
 
-              <!-- Row 3: Chin on Hands -->
+              <!-- Pose 3: Real Loving Gaze & Playful Blep -->
               <div class="strip-row">
                 <div id="s3-l2" class="strip-cell" style="opacity: 0;">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#DDDAD7"/>
-                    <path d="M18 106 C24 78, 42 72, 62 72 C82 72, 98 80, 104 106 Z" fill="#2A2828"/>
-                    <ellipse cx="62" cy="46" rx="18" ry="21" fill="#BDB7B2"/>
-                    <path d="M43 42 C42 22, 60 17, 74 22 C82 26, 82 36, 80 43 C73 33, 52 32, 43 42 Z" fill="#1D1B1B"/>
-                    <circle cx="56" cy="44" r="2" fill="#1D1B1B"/><circle cx="69" cy="44" r="2" fill="#1D1B1B"/>
-                    <path d="M58 53 Q62 56 67 53" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-                    <path d="M40 76 Q46 58 54 64 L52 78 Z" fill="#CFC9C4" stroke="#555" stroke-width="1.2"/>
-                    <path d="M84 76 Q78 58 70 64 L72 78 Z" fill="#CFC9C4" stroke="#555" stroke-width="1.2"/>
-                  </svg>
+                  <img src="./assets/poses/boy-pose-3.jpg" alt="Pose 3 kiri" class="strip-photo" />
                 </div>
                 <div id="s3-r2" class="strip-cell" style="opacity: 0;">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#E3E0DD"/>
-                    <path d="M16 106 C22 80, 40 72, 60 72 C80 72, 96 78, 102 106 Z" fill="#3B3838"/>
-                    <path d="M36 34 C38 16, 82 16, 86 46 C88 68, 92 84, 82 94 L38 92 C32 72, 34 50, 36 34 Z" fill="#1F1D1D"/>
-                    <ellipse cx="60" cy="46" rx="17" ry="21" fill="#CFCAC5"/>
-                    <circle cx="53" cy="45" r="2" fill="#1D1B1B"/><circle cx="66" cy="45" r="2" fill="#1D1B1B"/>
-                    <path d="M55 54 Q60 58 65 54" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-                    <path d="M39 76 Q45 58 52 64 L50 78 Z" fill="#D5CFC9" stroke="#555" stroke-width="1.2"/>
-                    <path d="M81 76 Q75 58 68 64 L70 78 Z" fill="#D5CFC9" stroke="#555" stroke-width="1.2"/>
-                  </svg>
+                  <img src="./assets/poses/girl-pose-3.jpg" alt="Pose 3 kanan" class="strip-photo" />
                 </div>
                 <div id="s3-fl2" class="strip-flash"></div>
               </div>
 
-              <!-- Row 4: Pointing & Laughing -->
-              <div class="strip-row">
-                <div id="s3-l3" class="strip-cell" style="opacity: 0;">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#DDDAD7"/>
-                    <path d="M10 106 C16 76, 36 68, 56 68 C74 68, 86 78, 92 106 Z" fill="#2A2828"/>
-                    <ellipse cx="52" cy="44" rx="18" ry="21" fill="#BDB7B2"/>
-                    <path d="M33 41 C33 21, 52 16, 65 21 C73 25, 72 36, 70 42 C63 32, 43 32, 33 41 Z" fill="#1D1B1B"/>
-                    <path d="M45 43 Q48 40 51 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <path d="M57 43 Q60 40 63 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <path d="M47 52 Q54 60 61 52 Z" fill="#1D1B1B"/>
-                    <path d="M78 66 L114 62 C117 62 117 68 113 69 L82 74 Z" fill="#CFC9C4" stroke="#4D4846" stroke-width="1.2"/>
-                  </svg>
-                </div>
-                <div id="s3-r3" class="strip-cell" style="opacity: 0;">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#E3E0DD"/>
-                    <path d="M28 106 C34 78, 48 68, 68 68 C88 68, 102 78, 108 106 Z" fill="#3B3838"/>
-                    <path d="M44 33 C46 15, 90 16, 94 46 C96 68, 100 84, 90 94 L46 92 C40 72, 42 50, 44 33 Z" fill="#1F1D1D"/>
-                    <ellipse cx="68" cy="44" rx="17" ry="21" fill="#CFCAC5"/>
-                    <path d="M59 43 Q62 40 65 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <path d="M71 43 Q74 40 77 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <path d="M61 52 Q68 60 75 52 Z" fill="#1D1B1B"/>
-                    <path d="M42 66 L6 62 C3 62 3 68 7 69 L38 74 Z" fill="#D5CFC9" stroke="#4D4846" stroke-width="1.2"/>
-                  </svg>
-                </div>
-                <div id="s3-fl3" class="strip-flash"></div>
-              </div>
-
               <div class="strip-foot" data-layout-ignore>
                 <span>seeyou babe ★</span>
-                <span>JKT ✈ TYO · IG @epidoey</span>
+                <span>JKT ✈ TYO · 5,784 KM</span>
               </div>
             </div>
 
@@ -1021,7 +984,7 @@
         </div>
       </section>
 
-      <!-- ================= SCENE 5 (21.5s - 26.0s): PRINTER + 3 VIDEO FORMATS ================= -->
+      <!-- ================= SCENE 5 (21.5s - 26.0s): PRINTER + REAL 3-POSE STRIP + 3 FORMATS ================= -->
       <section
         id="scene-5"
         class="clip"
@@ -1048,110 +1011,36 @@
               data-layout-allow-overflow
               data-layout-allow-occlusion
               data-layout-ignore
-              style="width: 368px; height: 590px; padding: 14px; gap: 8px;"
+              style="width: 396px; height: 595px; padding: 14px; gap: 10px;"
             >
-              <!-- Real 4-Pose Illustrated Couple Strip -->
-              <div class="strip-row" style="height: 124px;">
+              <!-- Real 3-Pose Full-Color Couple Strip (Cowok Kiri, Cewek Kanan) -->
+              <div class="strip-row" style="height: 170px;">
                 <div class="strip-cell">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#DDDAD7"/>
-                    <path d="M12 106 C18 76, 36 68, 58 68 C78 68, 92 78, 98 106 Z" fill="#2A2828"/>
-                    <ellipse cx="56" cy="44" rx="18" ry="22" fill="#BDB7B2"/>
-                    <path d="M37 42 C36 22, 52 16, 66 20 C76 23, 76 34, 73 42 C68 32, 46 31, 37 42 Z" fill="#1D1B1B"/>
-                    <circle cx="51" cy="44" r="2" fill="#1D1B1B"/><circle cx="64" cy="44" r="2" fill="#1D1B1B"/>
-                    <path d="M53 54 Q58 58 63 54" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <path d="M88 76 C94 56, 108 50, 120 60 L120 71 C111 64, 102 69, 98 78 L120 93 L120 101 L86 84 Z" fill="#CFC9C4" stroke="#4D4846" stroke-width="1.3"/>
-                  </svg>
+                  <img src="./assets/poses/boy-pose-1.jpg" alt="Pose 1 kiri" class="strip-photo pose1-left" />
                 </div>
                 <div class="strip-cell">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#E3E0DD"/>
-                    <path d="M22 106 C28 78, 44 70, 66 70 C88 70, 102 80, 108 106 Z" fill="#3B3838"/>
-                    <path d="M40 34 C40 16, 86 16, 88 46 C90 66, 94 82, 86 92 L42 90 C36 74, 38 50, 40 34 Z" fill="#1F1D1D"/>
-                    <ellipse cx="64" cy="46" rx="17" ry="21" fill="#CFCAC5"/>
-                    <circle cx="57" cy="46" r="2" fill="#1D1B1B"/><circle cx="70" cy="46" r="2" fill="#1D1B1B"/>
-                    <path d="M58 55 Q63 59 68 55" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <path d="M32 76 C26 56, 12 50, 0 60 L0 71 C9 64, 18 69, 22 78 L0 93 L0 101 L34 84 Z" fill="#D5CFC9" stroke="#4D4846" stroke-width="1.3"/>
-                  </svg>
+                  <img src="./assets/poses/girl-pose-1.jpg" alt="Pose 1 kanan" class="strip-photo pose1-right" />
                 </div>
               </div>
-              <div class="strip-row" style="height: 124px;">
+              <div class="strip-row" style="height: 170px;">
                 <div class="strip-cell">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#DDDAD7"/>
-                    <path d="M16 106 C22 76, 44 68, 66 70 C88 72, 100 84, 106 106 Z" fill="#2A2828"/>
-                    <ellipse cx="68" cy="45" rx="18" ry="21" fill="#BDB7B2"/>
-                    <path d="M48 40 C50 20, 72 16, 84 26 C89 32, 86 42, 84 44 C78 32, 58 30, 48 40 Z" fill="#1D1B1B"/>
-                    <circle cx="71" cy="44" r="2" fill="#1D1B1B"/><circle cx="81" cy="44" r="2" fill="#1D1B1B"/>
-                    <path d="M72 54 Q77 57 81 53" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-                  </svg>
+                  <img src="./assets/poses/boy-pose-2.jpg" alt="Pose 2 kiri" class="strip-photo" />
                 </div>
                 <div class="strip-cell">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#E3E0DD"/>
-                    <path d="M14 106 C20 82, 34 72, 56 70 C78 68, 98 78, 104 106 Z" fill="#3B3838"/>
-                    <path d="M32 34 C34 16, 78 18, 82 48 C84 68, 88 84, 78 94 L34 90 C28 72, 30 50, 32 34 Z" fill="#1F1D1D"/>
-                    <ellipse cx="52" cy="46" rx="17" ry="21" fill="#CFCAC5"/>
-                    <circle cx="40" cy="45" r="2" fill="#1D1B1B"/><circle cx="50" cy="45" r="2" fill="#1D1B1B"/>
-                    <path d="M41 55 Q46 58 51 54" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-                  </svg>
+                  <img src="./assets/poses/girl-pose-2.jpg" alt="Pose 2 kanan" class="strip-photo" />
                 </div>
               </div>
-              <div class="strip-row" style="height: 124px;">
+              <div class="strip-row" style="height: 170px;">
                 <div class="strip-cell">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#DDDAD7"/>
-                    <path d="M18 106 C24 78, 42 72, 62 72 C82 72, 98 80, 104 106 Z" fill="#2A2828"/>
-                    <ellipse cx="62" cy="46" rx="18" ry="21" fill="#BDB7B2"/>
-                    <path d="M43 42 C42 22, 60 17, 74 22 C82 26, 82 36, 80 43 C73 33, 52 32, 43 42 Z" fill="#1D1B1B"/>
-                    <circle cx="56" cy="44" r="2" fill="#1D1B1B"/><circle cx="69" cy="44" r="2" fill="#1D1B1B"/>
-                    <path d="M58 53 Q62 56 67 53" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-                    <path d="M40 76 Q46 58 54 64 L52 78 Z" fill="#CFC9C4" stroke="#555" stroke-width="1.2"/>
-                    <path d="M84 76 Q78 58 70 64 L72 78 Z" fill="#CFC9C4" stroke="#555" stroke-width="1.2"/>
-                  </svg>
+                  <img src="./assets/poses/boy-pose-3.jpg" alt="Pose 3 kiri" class="strip-photo" />
                 </div>
                 <div class="strip-cell">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#E3E0DD"/>
-                    <path d="M16 106 C22 80, 40 72, 60 72 C80 72, 96 78, 102 106 Z" fill="#3B3838"/>
-                    <path d="M36 34 C38 16, 82 16, 86 46 C88 68, 92 84, 82 94 L38 92 C32 72, 34 50, 36 34 Z" fill="#1F1D1D"/>
-                    <ellipse cx="60" cy="46" rx="17" ry="21" fill="#CFCAC5"/>
-                    <circle cx="53" cy="45" r="2" fill="#1D1B1B"/><circle cx="66" cy="45" r="2" fill="#1D1B1B"/>
-                    <path d="M55 54 Q60 58 65 54" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-                    <path d="M39 76 Q45 58 52 64 L50 78 Z" fill="#D5CFC9" stroke="#555" stroke-width="1.2"/>
-                    <path d="M81 76 Q75 58 68 64 L70 78 Z" fill="#D5CFC9" stroke="#555" stroke-width="1.2"/>
-                  </svg>
-                </div>
-              </div>
-              <div class="strip-row" style="height: 124px;">
-                <div class="strip-cell">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#DDDAD7"/>
-                    <path d="M10 106 C16 76, 36 68, 56 68 C74 68, 86 78, 92 106 Z" fill="#2A2828"/>
-                    <ellipse cx="52" cy="44" rx="18" ry="21" fill="#BDB7B2"/>
-                    <path d="M33 41 C33 21, 52 16, 65 21 C73 25, 72 36, 70 42 C63 32, 43 32, 33 41 Z" fill="#1D1B1B"/>
-                    <path d="M45 43 Q48 40 51 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <path d="M57 43 Q60 40 63 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <path d="M47 52 Q54 60 61 52 Z" fill="#1D1B1B"/>
-                    <path d="M78 66 L114 62 C117 62 117 68 113 69 L82 74 Z" fill="#CFC9C4" stroke="#4D4846" stroke-width="1.2"/>
-                  </svg>
-                </div>
-                <div class="strip-cell">
-                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
-                    <rect width="120" height="106" fill="#E3E0DD"/>
-                    <path d="M28 106 C34 78, 48 68, 68 68 C88 68, 102 78, 108 106 Z" fill="#3B3838"/>
-                    <path d="M44 33 C46 15, 90 16, 94 46 C96 68, 100 84, 90 94 L46 92 C40 72, 42 50, 44 33 Z" fill="#1F1D1D"/>
-                    <ellipse cx="68" cy="44" rx="17" ry="21" fill="#CFCAC5"/>
-                    <path d="M59 43 Q62 40 65 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <path d="M71 43 Q74 40 77 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <path d="M61 52 Q68 60 75 52 Z" fill="#1D1B1B"/>
-                    <path d="M42 66 L6 62 C3 62 3 68 7 69 L38 74 Z" fill="#D5CFC9" stroke="#4D4846" stroke-width="1.2"/>
-                  </svg>
+                  <img src="./assets/poses/girl-pose-3.jpg" alt="Pose 3 kanan" class="strip-photo" />
                 </div>
               </div>
               <div class="strip-foot" style="font-size: 15px;" data-layout-ignore>
                 <span>seeyou babe ★</span>
-                <span>IG @epidoey</span>
+                <span>JKT ✈ TYO</span>
               </div>
             </div>
           </div>
@@ -1204,12 +1093,12 @@
           <div id="s6-b2" class="headline-xl s6-brand-2" data-layout-allow-safe-zone>PHOTOBOOTH</div>
 
           <div id="s6-sub" data-layout-allow-safe-zone style="margin-top: 26px; font-size: 34px; font-weight: 700; color: #fff8f3; text-align: center;">
-            4 Pose · 1 Lagu · 2 Kota · Peta Bucin
+            3 Pose · 1 Lagu · 2 Kota · Peta Bucin
           </div>
 
           <div id="s6-cta" class="s6-cta" data-layout-allow-safe-zone>AJAK AYANG COBA SEKARANG ♥</div>
 
-          <div id="s6-credit" class="s6-credit" data-layout-allow-safe-zone>crafted by Instagram @epidoey</div>
+          <div id="s6-url" class="s6-url-pill" data-layout-allow-safe-zone>seeyou-babe-photobooth.vercel.app</div>
         </div>
       </section>
     </div>
@@ -1249,7 +1138,6 @@
       tl.to("#s1-bottom-sticker", { scale: 1.07, duration: 0.34, repeat: 4, yoyo: true, ease: "sine.inOut" }, 1.95);
       tl.fromTo("#s1-star-a", { scale: 0.7, rotate: 0 }, { scale: 1.15, rotate: 180, duration: 4.4, ease: "none" }, 0);
       tl.fromTo("#s1-star-b", { scale: 1.1, rotate: 0 }, { scale: 0.8, rotate: -180, duration: 4.4, ease: "none" }, 0);
-      // Punchy exit scale-up wipe
       tl.to("#s1-card", { scale: 1.08, y: -40, opacity: 0, duration: 0.24, ease: "power2.in" }, 4.24);
 
       // ================= SCENE 2 (4.5s - 9.5s) =================
@@ -1284,7 +1172,7 @@
         6.08,
       );
 
-      // ================= SCENE 3 (9.5s - 15.5s) =================
+      // ================= SCENE 3 (9.5s - 15.5s): 3 REAL POSES =================
       tl.fromTo(
         ["#s3-badge", "#s3-title"],
         { y: -46, opacity: 0 },
@@ -1297,19 +1185,20 @@
         { rotateY: 0, rotateZ: 0, y: 0, scale: 1, opacity: 1, duration: 0.72, ease: "power4.out" },
         9.7,
       );
-      // Partner A 4 left poses + shutter flashes
+      // Cowok (Kiri) captures 3 real poses + crisp shutter flashes
       tl.fromTo("#s3-cd0", { scale: 1.35, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.16 }, 10.02);
       tl.to("#s3-cd0", { opacity: 0, duration: 0.08 }, 10.54);
       tl.to("#s3-fl0", { opacity: 0.95, duration: 0.08 }, 10.6);
       tl.to("#s3-fl0", { opacity: 0, duration: 0.2 }, 10.68);
       tl.to("#s3-l0", { opacity: 1, duration: 0.12 }, 10.64);
-      tl.to("#s3-l1", { opacity: 1, duration: 0.16 }, 10.95);
-      tl.to("#s3-fl1", { opacity: 0.85, duration: 0.07 }, 10.95);
-      tl.to("#s3-fl1", { opacity: 0, duration: 0.18 }, 11.02);
-      tl.to("#s3-l2", { opacity: 1, duration: 0.16 }, 11.26);
-      tl.to("#s3-l3", { opacity: 1, duration: 0.16 }, 11.55);
+      tl.to("#s3-l1", { opacity: 1, duration: 0.16 }, 11.02);
+      tl.to("#s3-fl1", { opacity: 0.85, duration: 0.07 }, 11.02);
+      tl.to("#s3-fl1", { opacity: 0, duration: 0.18 }, 11.09);
+      tl.to("#s3-l2", { opacity: 1, duration: 0.16 }, 11.4);
+      tl.to("#s3-fl2", { opacity: 0.85, duration: 0.07 }, 11.4);
+      tl.to("#s3-fl2", { opacity: 0, duration: 0.18 }, 11.47);
 
-      // Floating 24h Share Link zips in and holds >= 1.8s for crisp readability
+      // Floating 24h Share Link zips in and holds cleanly >= 1.8s
       tl.fromTo(
         "#s3-link-chip",
         { xPercent: -50, yPercent: -50, x: -560, rotate: -8, opacity: 0 },
@@ -1322,15 +1211,16 @@
         13.55,
       );
 
-      // Partner B completes right half seamlessly across 0px seam
+      // Cewek (Kanan) completes all 3 real poses seamlessly across 0px seam!
       tl.to("#s3-r0", { opacity: 1, duration: 0.16 }, 13.78);
       tl.to("#s3-fl0", { opacity: 0.9, duration: 0.07 }, 13.78);
       tl.to("#s3-fl0", { opacity: 0, duration: 0.18 }, 13.85);
-      tl.to("#s3-r1", { opacity: 1, duration: 0.16 }, 14.08);
-      tl.to("#s3-r2", { opacity: 1, duration: 0.16 }, 14.36);
-      tl.to("#s3-r3", { opacity: 1, duration: 0.16 }, 14.64);
-      tl.to("#s3-fl3", { opacity: 0.85, duration: 0.07 }, 14.64);
-      tl.to("#s3-fl3", { opacity: 0, duration: 0.2 }, 14.71);
+      tl.to("#s3-r1", { opacity: 1, duration: 0.16 }, 14.18);
+      tl.to("#s3-fl1", { opacity: 0.85, duration: 0.07 }, 14.18);
+      tl.to("#s3-fl1", { opacity: 0, duration: 0.18 }, 14.25);
+      tl.to("#s3-r2", { opacity: 1, duration: 0.16 }, 14.56);
+      tl.to("#s3-fl2", { opacity: 0.88, duration: 0.07 }, 14.56);
+      tl.to("#s3-fl2", { opacity: 0, duration: 0.2 }, 14.63);
       tl.to("#s3-strip", { scale: 1.04, duration: 0.34, ease: "back.out(1.8)" }, 14.84);
 
       // ================= SCENE 4 (15.5s - 21.5s): 3 CUTE VEHICLES =================
@@ -1341,7 +1231,7 @@
         15.56,
       );
 
-      // 4A: Airplane (15.5 -> 17.5) — Bezier-locked GPU transform + drawing flight arc
+      // 4A: Airplane (15.5 -> 17.5)
       tl.set("#s4-plane-panel", { opacity: 1 }, 15.5);
       tl.fromTo(
         "#s4-plane-arc",
@@ -1365,7 +1255,7 @@
       tl.fromTo("#s4-plane-bubble", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.34, ease: "back.out(2)" }, 15.96);
       tl.to("#s4-plane-panel", { opacity: 0, duration: 0.16 }, 17.38);
 
-      // 4B: Cute Lovestruck Car (17.5 -> 19.5) — Bezier-locked road arc + inner bobbing
+      // 4B: Cute Lovestruck Car (17.5 -> 19.5)
       tl.to("#s4-car-panel", { opacity: 1, duration: 0.18 }, 17.44);
       tl.set("#s4-car-actor", { xPercent: -50, yPercent: -50, x: 195, y: 396, rotate: -22 }, 17.44);
       tl.to(
@@ -1384,7 +1274,7 @@
       tl.fromTo("#s4-car-bubble", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.34, ease: "back.out(2)" }, 17.84);
       tl.to("#s4-car-panel", { opacity: 0, duration: 0.16 }, 19.38);
 
-      // 4C: Cute Vespa Scooter (19.5 -> 21.5) — Bezier-locked road arc + inner bobbing
+      // 4C: Cute Vespa Scooter (19.5 -> 21.5)
       tl.to("#s4-scooter-panel", { opacity: 1, duration: 0.18 }, 19.44);
       tl.set("#s4-scooter-actor", { xPercent: -50, yPercent: -50, x: 220, y: 402, rotate: -22 }, 19.44);
       tl.to(
@@ -1468,7 +1358,7 @@
       );
       tl.to("#s6-cta", { scale: 1.06, duration: 0.38, repeat: 4, yoyo: true, ease: "sine.inOut" }, 27.76);
       tl.fromTo(
-        "#s6-credit",
+        "#s6-url",
         { y: 24, opacity: 0 },
         { y: 0, opacity: 1, duration: 0.42, ease: "power2.out" },
         27.52,

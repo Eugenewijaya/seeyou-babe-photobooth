@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { PromoPlayer } from "@/components/PromoPlayer";
 
 export const metadata: Metadata = {
-  title: "30s Promo Film ★ — seeyou babe photobooth (@epidoey)",
+  title: "30s Promo Film ★ — seeyou babe photobooth",
   description:
-    "Watch the official 30-second web promo film for seeyou babe photobooth — 4 Poses, 1 Song, 2 Cities & Moving Flight Map IG Story. Crafted by @epidoey.",
+    "Watch the official 30-second web promo film for seeyou babe photobooth — 3 Poses, 1 Song, 2 Cities & Moving Flight Map IG Story.",
 };
 
 export default function PromoPage() {

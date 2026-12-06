@@ -178,7 +178,7 @@ export function PromoPlayer() {
               {BRAND.wordmark} — 30s Official Web Promo
             </div>
             <div className="editorial-mono" style={{ fontSize: "0.7rem", color: "var(--ink-taupe)" }}>
-              Brand &amp; Marketing Film · Credits Instagram {BRAND.creditHandle}
+              Brand &amp; Marketing Film · LDR Edition ♥
             </div>
           </div>
         </div>

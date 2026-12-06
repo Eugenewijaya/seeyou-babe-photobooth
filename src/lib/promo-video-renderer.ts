@@ -1,9 +1,68 @@
 import { BRAND } from "@/config/brand";
-import { drawVirtualStudioFrame } from "@/components/VirtualStudioCanvas";
 import { drawEditorialFlightMap } from "@/lib/flight-map-renderer";
 
 export const PROMO_DURATION_SEC = 30.0;
 export type PromoAspect = "9:16" | "16:9";
+
+interface RealPoseCache {
+  left: Array<HTMLImageElement | null>;
+  right: Array<HTMLImageElement | null>;
+  started: boolean;
+}
+
+const realPoseCache: RealPoseCache = {
+  left: [null, null, null],
+  right: [null, null, null],
+  started: false,
+};
+
+function ensureRealPosesLoaded(): void {
+  if (realPoseCache.started || typeof window === "undefined") return;
+  realPoseCache.started = true;
+  for (let i = 0; i < 3; i++) {
+    const imgL = new Image();
+    imgL.crossOrigin = "anonymous";
+    imgL.src = `/promo-poses/boy-pose-${i + 1}.jpg`;
+    imgL.onload = () => {
+      realPoseCache.left[i] = imgL;
+    };
+
+    const imgR = new Image();
+    imgR.crossOrigin = "anonymous";
+    imgR.src = `/promo-poses/girl-pose-${i + 1}.jpg`;
+    imgR.onload = () => {
+      realPoseCache.right[i] = imgR;
+    };
+  }
+}
+
+function drawCoverPhoto(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number,
+  alignX: "left" | "center" | "right" = "center",
+): void {
+  const sw = img.naturalWidth || img.width;
+  const sh = img.naturalHeight || img.height;
+  if (!sw || !sh) return;
+  const srcRatio = sw / sh;
+  const dstRatio = dw / dh;
+  let sx = 0;
+  let sy = 0;
+  let cw = sw;
+  let ch = sh;
+  if (srcRatio > dstRatio) {
+    cw = sh * dstRatio;
+    sx = alignX === "left" ? 0 : alignX === "right" ? sw - cw : (sw - cw) / 2;
+  } else {
+    ch = sw / dstRatio;
+    sy = (sh - ch) / 2;
+  }
+  ctx.drawImage(img, sx, sy, cw, ch, dx, dy, dw, dh);
+}
 
 function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
@@ -74,7 +133,7 @@ function drawPill(
 }
 
 /**
- * Draws an animated 2x4 photostrip miniature directly on the promo canvas using VirtualStudio poses.
+ * Draws an animated 2x3 real-photo split-strip (cowok left, cewek right) directly on the promo canvas.
  */
 function drawDemoStrip(
   ctx: CanvasRenderingContext2D,
@@ -87,14 +146,14 @@ function drawDemoStrip(
   activeSide: "left" | "right",
   countdown: number | null,
   flashAlpha: number,
-  timeMs: number,
 ): void {
+  ensureRealPosesLoaded();
   const pad = stripW * 0.045;
   const rowGap = stripW * 0.028;
   const halfW = (stripW - pad * 2) / 2;
-  const rowH = halfW * 0.92;
+  const rowH = halfW * 1.06;
   const footerH = stripW * 0.14;
-  const stripH = pad + rowH * 4 + rowGap * 3 + footerH;
+  const stripH = pad + rowH * 3 + rowGap * 2 + footerH;
   const x = cx - stripW / 2;
   const y = cy - stripH / 2;
 
@@ -106,32 +165,26 @@ function drawDemoStrip(
   ctx.fillRect(x, y, stripW, stripH);
   ctx.restore();
 
-  for (let r = 0; r < 4; r++) {
+  for (let r = 0; r < 3; r++) {
     const ry = y + pad + r * (rowH + rowGap);
-    ctx.fillStyle = "#1A1818";
+    ctx.fillStyle = "#1B222A";
     ctx.fillRect(x + pad, ry, halfW * 2, rowH);
 
-    // Left cell
+    // Left cell (Cowok)
     if (r < leftCount || (activeRow === r && activeSide === "left")) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(x + pad, ry, halfW, rowH);
-      ctx.clip();
-      ctx.translate(x + pad, ry);
-      drawVirtualStudioFrame(ctx, halfW, rowH, "left", r, timeMs);
-      ctx.restore();
+      const imgL = realPoseCache.left[r];
+      if (imgL) {
+        drawCoverPhoto(ctx, imgL, x + pad, ry, halfW, rowH, r === 0 ? "right" : "center");
+      }
     }
 
-    // Right cell
+    // Right cell (Cewek)
     if (r < rightCount || (activeRow === r && activeSide === "right")) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(x + pad + halfW, ry, halfW, rowH);
-      ctx.clip();
-      ctx.translate(x + pad + halfW, ry);
-      drawVirtualStudioFrame(ctx, halfW, rowH, "right", r, timeMs);
-      ctx.restore();
-    } else if (r === 0 && leftCount <= 4 && rightCount === 0) {
+      const imgR = realPoseCache.right[r];
+      if (imgR) {
+        drawCoverPhoto(ctx, imgR, x + pad + halfW, ry, halfW, rowH, r === 0 ? "left" : "center");
+      }
+    } else if (r === 0 && leftCount <= 3 && rightCount === 0) {
       ctx.fillStyle = "#A69B99";
       ctx.font = `500 ${Math.round(stripW * 0.038)}px "Plus Jakarta Sans", sans-serif`;
       ctx.textAlign = "right";
@@ -159,20 +212,11 @@ function drawDemoStrip(
   ctx.textAlign = "left";
   ctx.fillText(`${BRAND.shortMark} ★`, x + pad, y + stripH - footerH * 0.45);
   ctx.textAlign = "right";
-  ctx.fillText("JKT ✈ TYO · 5,786 KM", x + stripW - pad, y + stripH - footerH * 0.45);
+  ctx.fillText("JKT ✈ TYO · 5,784 KM", x + stripW - pad, y + stripH - footerH * 0.45);
 }
 
 /**
  * 30.0-Second Official Web-Based Brand & Marketing Promo Video Renderer
- * Follows AIDA narrative structure & matches the warm rosy-cream editorial brand system.
- *
- * Timeline:
- *  0.0s –  4.2s : HOOK ("MILES APART? STILL IN THE SAME FRAME.")
- *  4.2s –  9.0s : PROBLEM -> SOLUTION ("JAKARTA 22:14 ↔ TOKYO 00:14" · "4 POSES · 1 SONG · 2 CITIES")
- *  9.0s – 15.5s : LIVE SPLIT-STRIP DEMO (Partner A -> 24h Link -> Partner B Seamless Hand-Heart)
- * 15.5s – 21.8s : HERO WOW FACTOR (Google Maps Airplane Flight + 5,786 KM + Metallic Printer Slot)
- * 21.8s – 26.0s : TRUST & SHAREABILITY (Moving IG Story + 24h Link / 7-Day Auto-Delete Privacy)
- * 26.0s – 30.0s : BRAND LOCKUP & CTA ("seeyou babe photobooth ★" · "IG @epidoey")
  */
 export function drawPromoVideoFrame(
   ctx: CanvasRenderingContext2D,
@@ -182,7 +226,6 @@ export function drawPromoVideoFrame(
 ): void {
   const isVertical = h > w;
   const t = Math.max(0, Math.min(PROMO_DURATION_SEC, timeSec));
-  const timeMs = t * 1000;
 
   // Base Warm Rosy-Cream Editorial Canvas
   ctx.fillStyle = "#F3E8E6";
@@ -193,14 +236,14 @@ export function drawPromoVideoFrame(
   ctx.lineWidth = 2;
   ctx.strokeRect(20, 20, w - 40, h - 40);
 
-  // Top micro brand bar + progress line
+  // Top micro brand bar + progress line (clean brand only)
   ctx.fillStyle = "#7A6E6C";
   ctx.font = `500 ${isVertical ? 15 : 14}px "JetBrains Mono", monospace`;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText(BRAND.wordmark, 44, 52);
   ctx.textAlign = "right";
-  ctx.fillText(`IG ${BRAND.creditHandle}`, w - 44, 52);
+  ctx.fillText("LDR EDITION ♥", w - 44, 52);
 
   // Subtle top progress bar
   ctx.fillStyle = "rgba(23, 22, 22, 0.12)";
@@ -302,7 +345,7 @@ export function drawPromoVideoFrame(
     ctx.textAlign = "center";
     ctx.fillStyle = "#171616";
     ctx.font = `900 ${isVertical ? 58 : 78}px "Barlow Condensed", sans-serif`;
-    ctx.fillText("4 POSES · 1 SONG · 2 CITIES", w / 2, isVertical ? h * 0.58 : h * 0.64, w - 96);
+    ctx.fillText("3 POSES · 1 SONG · 2 CITIES", w / 2, isVertical ? h * 0.58 : h * 0.64, w - 96);
 
     ctx.fillStyle = "#473F3E";
     ctx.font = `500 ${isVertical ? 22 : 22}px "Plus Jakarta Sans", sans-serif`;
@@ -330,7 +373,7 @@ export function drawPromoVideoFrame(
     ctx.restore();
   }
 
-  // ================= SCENE 3 (9.0s - 15.5s): LIVE SPLIT-STRIP DEMO =================
+  // ================= SCENE 3 (9.0s - 15.5s): LIVE 3-POSE REAL SPLIT-STRIP DEMO =================
   else if (t < 15.5) {
     const local = t - 9.0;
     const fadeOut = local > 5.9 ? 1 - easeOutQuint((local - 5.9) / 0.6) : 1;
@@ -339,15 +382,15 @@ export function drawPromoVideoFrame(
 
     const isPartnerB = local >= 3.25;
     const subT = isPartnerB ? local - 3.25 : local;
-    const activeRow = Math.min(3, Math.floor(subT / 0.72));
-    const rowFrac = (subT % 0.72) / 0.72;
+    const activeRow = Math.min(2, Math.floor(subT / 0.96));
+    const rowFrac = (subT % 0.96) / 0.96;
     const countdown = rowFrac < 0.28 ? 3 : rowFrac < 0.52 ? 2 : rowFrac < 0.74 ? 1 : null;
     const flash = rowFrac >= 0.74 && rowFrac < 0.9 ? (1 - (rowFrac - 0.74) / 0.16) * 0.92 : 0;
 
-    const leftCount = isPartnerB ? 4 : activeRow;
+    const leftCount = isPartnerB ? 3 : activeRow;
     const rightCount = isPartnerB ? activeRow : 0;
 
-    const stripW = isVertical ? 340 : 272;
+    const stripW = isVertical ? 348 : 284;
     const stripCx = isVertical ? w / 2 : w * 0.5;
     const stripCy = isVertical ? h * 0.57 : h * 0.55;
 
@@ -358,11 +401,11 @@ export function drawPromoVideoFrame(
 
     ctx.fillStyle = "#C86D73";
     ctx.font = '700 15px "JetBrains Mono", monospace';
-    ctx.fillText(isPartnerB ? "STEP 02 · PARTNER B'S TURN" : "STEP 01 · PARTNER A'S TURN", textX, textY - 36);
+    ctx.fillText(isPartnerB ? "STEP 02 · PARTNER B (KANAN)" : "STEP 01 · PARTNER A (KIRI)", textX, textY - 36);
 
     ctx.fillStyle = "#171616";
     ctx.font = `900 ${isVertical ? 54 : 56}px "Barlow Condensed", sans-serif`;
-    ctx.fillText(isPartnerB ? "MATCH EACH POSE" : "TAKE YOUR 4 POSES", textX, textY + 10);
+    ctx.fillText(isPartnerB ? "MATCH EACH POSE" : "TAKE YOUR 3 POSES", textX, textY + 10);
     ctx.fillText(isPartnerB ? "ACROSS THE SEAM" : "TO THE SAME BEAT", textX, textY + 66);
 
     drawDemoStrip(
@@ -376,7 +419,6 @@ export function drawPromoVideoFrame(
       isPartnerB ? "right" : "left",
       countdown,
       flash,
-      timeMs,
     );
 
     // Floating share-link moment between Partner A & Partner B
@@ -396,11 +438,10 @@ export function drawPromoVideoFrame(
       );
     }
 
-    // Right synced lyric (Desktop) or bottom caption (Vertical)
+    // Right synced lyric (Desktop)
     const lyrics = [
       "MILES APART YET I GAVE U MY HEART",
       "DIFFERENT TIME ZONES, SAME BEAT",
-      "SAVE THIS SMILE UNTIL WE MEET",
       "TWO CITIES TONIGHT, ONE FRAME",
     ];
     if (!isVertical) {
@@ -427,7 +468,6 @@ export function drawPromoVideoFrame(
     ctx.globalAlpha = fadeOut;
 
     if (local < 3.7) {
-      // Flight Map + Flying Airplane + Live KM Odometer
       const mapEnter = easeOutQuint(local / 0.65);
       const flightP = clamp01((local - 0.3) / 3.0);
 
@@ -448,7 +488,7 @@ export function drawPromoVideoFrame(
         y: (isVertical ? 260 : 226) + (1 - mapEnter) * 32,
         width: mapW,
         height: mapH,
-        cityA: promoVehicle === "plane" ? "Jakarta" : "Jakarta",
+        cityA: "Jakarta",
         pointA: { lat: -6.21, lng: 106.85 },
         cityB: promoVehicle === "plane" ? "Tokyo" : promoVehicle === "car" ? "Surabaya" : "Bandung",
         pointB:
@@ -463,7 +503,6 @@ export function drawPromoVideoFrame(
         showHud: true,
       });
     } else {
-      // Metallic Silver Printer Dispenser Animation!
       const pLocal = local - 3.7;
       const disp = easeOutQuint(pLocal / 1.55);
 
@@ -472,7 +511,6 @@ export function drawPromoVideoFrame(
       ctx.font = '600 15px "JetBrains Mono", monospace';
       ctx.fillText("DEVELOPING YOUR COUPLE STRIP...", w / 2, isVertical ? 132 : 112);
 
-      // Metallic printer housing
       const bodyW = isVertical ? 440 : 420;
       const bodyH = 88;
       const bx = (w - bodyW) / 2;
@@ -501,15 +539,13 @@ export function drawPromoVideoFrame(
       ctx.fillStyle = "#2F855A";
       ctx.fillText("● PRINTING", bx + bodyW - 22, by + 28);
 
-      // Dark slot mouth
       ctx.fillStyle = "#121111";
       ctx.beginPath();
       ctx.roundRect(bx + 22, by + 54, bodyW - 44, 15, 8);
       ctx.fill();
       ctx.restore();
 
-      // Clipped strip emerging smoothly out of printer slot
-      const stripW = isVertical ? 320 : 250;
+      const stripW = isVertical ? 328 : 262;
       const clipTop = by + 64;
       ctx.save();
       ctx.beginPath();
@@ -517,7 +553,7 @@ export function drawPromoVideoFrame(
       ctx.clip();
 
       const stripCy = clipTop - 160 + disp * (isVertical ? 500 : 400);
-      drawDemoStrip(ctx, w / 2, stripCy, stripW, 4, 4, null, "right", null, 0, timeMs);
+      drawDemoStrip(ctx, w / 2, stripCy, stripW, 3, 3, null, "right", null, 0);
       ctx.restore();
     }
 
@@ -532,10 +568,10 @@ export function drawPromoVideoFrame(
     ctx.save();
     ctx.globalAlpha = fadeOut * enter;
 
-    const stripW = isVertical ? 286 : 250;
+    const stripW = isVertical ? 298 : 262;
     const stripCx = isVertical ? w / 2 : w * 0.34;
     const stripCy = isVertical ? h * 0.43 : h * 0.54;
-    drawDemoStrip(ctx, stripCx, stripCy, stripW, 4, 4, null, "right", null, 0, timeMs);
+    drawDemoStrip(ctx, stripCx, stripCy, stripW, 3, 3, null, "right", null, 0);
 
     const infoX = isVertical ? w / 2 : w * 0.68;
     const infoBaseY = isVertical ? h * 0.74 : h * 0.36;
@@ -592,7 +628,7 @@ export function drawPromoVideoFrame(
 
     ctx.fillStyle = "#473F3E";
     ctx.font = `500 ${isVertical ? 22 : 21}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText("4 POSES · 1 SONG · 2 CITIES · 1 FLIGHT MAP", w / 2, h * 0.62);
+    ctx.fillText("3 POSES · 1 SONG · 2 CITIES · 1 FLIGHT MAP", w / 2, h * 0.62);
 
     const ctaPulse = 1 + Math.sin(local * 4.5) * 0.025;
     ctx.save();
@@ -603,7 +639,7 @@ export function drawPromoVideoFrame(
 
     ctx.fillStyle = "#7A6E6C";
     ctx.font = '600 18px "JetBrains Mono", monospace';
-    ctx.fillText(`CREDITS · INSTAGRAM ${BRAND.creditHandle}`, w / 2, h * 0.86);
+    ctx.fillText("SEEYOU-BABE-PHOTOBOOTH.VERCEL.APP", w / 2, h * 0.86);
 
     ctx.restore();
   }
