@@ -26,7 +26,7 @@
   --shadow-card: 0 8px 28px -8px rgba(29, 60, 52, 0.13), 0 1px 3px rgba(26, 25, 24, 0.05);
   --shadow-strip: 0 18px 40px -14px rgba(26, 25, 24, 0.18), 0 2px 6px rgba(26, 25, 24, 0.06);
   --font-display: var(--font-montserrat), "Montserrat", sans-serif;
-  --font-script: var(--font-montserrat), "Montserrat", sans-serif;
+  --font-script: var(--font-caveat), "Caveat", cursive;
   --font-serif: var(--font-montserrat), "Montserrat", sans-serif;
   --font-sans: var(--font-poppins), "Poppins", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: var(--font-montserrat), "Montserrat", sans-serif;
@@ -373,12 +373,11 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-family: var(--font-display);
-  font-size: 0.94rem;
-  font-weight: 600;
-  font-style: italic;
-  letter-spacing: -0.01em;
+  font-family: var(--font-script);
+  font-size: 1.35rem;
+  font-weight: 700;
   color: var(--pine-deep);
+  transform: rotate(-2deg);
 }
 
 .hand-sparks {
@@ -399,12 +398,10 @@ select {
   position: relative;
   display: inline-block;
   margin-top: 0.08rem;
-  font-family: var(--font-display);
-  font-size: clamp(2.35rem, 4.3vw, 3.55rem);
-  font-weight: 800;
-  font-style: italic;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  font-family: var(--font-script);
+  font-size: clamp(2.8rem, 5.1vw, 4.1rem);
+  font-weight: 700;
+  line-height: 1.05;
   color: var(--terracotta);
 }
 
@@ -473,10 +470,8 @@ select {
 }
 
 .pine-handwritten {
-  font-family: var(--font-display);
-  font-size: 0.74rem;
-  font-weight: 600;
-  font-style: italic;
+  font-family: var(--font-script);
+  font-size: 0.95rem;
   color: rgba(250, 246, 240, 0.8);
 }
 
@@ -647,15 +642,15 @@ select {
   top: 0;
   left: -10px;
   z-index: 4;
-  padding: 0.24rem 0.68rem;
+  padding: 0.22rem 0.68rem;
   border-radius: 8px;
   background: var(--butter);
   border: 1px solid rgba(26, 25, 24, 0.12);
-  font-family: var(--font-display);
-  font-size: 0.74rem;
+  font-family: var(--font-script);
+  font-size: 0.95rem;
   font-weight: 700;
   color: var(--ink-primary);
-  transform: rotate(-4deg);
+  transform: rotate(-5deg);
   box-shadow: 0 4px 12px rgba(26, 25, 24, 0.08);
 }
 
@@ -722,10 +717,9 @@ select {
 }
 
 .strip-footer-script {
-  font-family: var(--font-display);
-  font-size: 0.76rem;
+  font-family: var(--font-script);
+  font-size: 0.96rem;
   font-weight: 700;
-  font-style: italic;
   color: var(--ink-primary);
 }
 
@@ -1067,10 +1061,8 @@ select {
 
 .pine-cta-script {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 0.94rem;
-  font-weight: 600;
-  font-style: italic;
+  font-family: var(--font-script);
+  font-size: 1.35rem;
   color: #ffab87;
 }
 
@@ -1424,10 +1416,8 @@ select {
 }
 
 .their-half-label {
-  font-family: var(--font-display);
-  font-size: 0.72rem;
-  font-weight: 600;
-  font-style: italic;
+  font-family: var(--font-script);
+  font-size: 0.9rem;
   color: rgba(26, 25, 24, 0.55);
 }
 
@@ -1564,17 +1554,16 @@ select {
 
 .strip-couple-names {
   display: block;
-  font-family: var(--font-display);
-  font-size: 0.88rem;
+  font-family: var(--font-script);
+  font-size: 1.15rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .strip-love-note {
   display: block;
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-style: italic;
+  font-family: var(--font-script);
+  font-size: 0.88rem;
   opacity: 0.82;
 }
 
@@ -1601,10 +1590,8 @@ select {
 
 .strip-stamp-badge.is-stamp-miss-you {
   border: none;
-  font-family: var(--font-display);
-  font-size: 0.74rem;
-  font-style: italic;
-  font-weight: 700;
+  font-family: var(--font-script);
+  font-size: 0.92rem;
   padding: 0;
 }
 

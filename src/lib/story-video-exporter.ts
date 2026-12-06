@@ -242,7 +242,7 @@ function drawCollageStripOnCanvas(
   ctx.fillStyle = theme.footerColor;
   ctx.textBaseline = "middle";
   if (assets.coupleNames) {
-    ctx.font = `700 ${Math.max(15, Math.round(stripW * 0.042))}px "Montserrat", sans-serif`;
+    ctx.font = `700 ${Math.max(16, Math.round(stripW * 0.048))}px "Caveat", cursive`;
     ctx.textAlign = "left";
     ctx.fillText(assets.coupleNames, x + padX, y + stripH - footerH * 0.65);
   }
@@ -348,7 +348,7 @@ export function drawAnimatedStoryFrame(
     ctx.fillText(assets.coupleNames || `${assets.cityA} to ${assets.cityB}`, w / 2, headY);
 
     ctx.fillStyle = "#E85D26";
-    ctx.font = 'italic 600 22px "Poppins", sans-serif';
+    ctx.font = '600 26px "Caveat", cursive';
     ctx.fillText(
       `${assets.cityA} — ${assets.cityB} · ${formatDistanceKm(assets.distanceKm)} (${estimateTravelDuration(assets.distanceKm, assets.vehicle)})`,
       w / 2,
@@ -385,7 +385,7 @@ export function drawAnimatedStoryFrame(
     ctx.restore();
 
     ctx.fillStyle = "#1D3C34";
-    ctx.font = `italic 600 ${isFeed34 ? 24 : 26}px "Poppins", sans-serif`;
+    ctx.font = `600 ${isFeed34 ? 28 : 30}px "Caveat", cursive`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(captionText, w / 2, Math.min(h - 90, mapY + mapH + 54));
@@ -425,7 +425,7 @@ export function drawAnimatedStoryFrame(
     const stripH = drawCollageStripOnCanvas(ctx, stripX, stripY, stripW, assets, 5.25, timeSec, enter);
 
     ctx.fillStyle = "#E85D26";
-    ctx.font = `italic 600 ${isFeed34 ? 24 : 26}px "Poppins", sans-serif`;
+    ctx.font = `600 ${isFeed34 ? 28 : 30}px "Caveat", cursive`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(captionText, w / 2, Math.min(h - 84, stripY + stripH + 44));

@@ -154,7 +154,7 @@ function drawJournalStamp(
     ctx.fillText("SEEYOU BABE", 0, 20);
   } else if (stampId === "miss-you") {
     ctx.fillStyle = "#E85D26";
-    ctx.font = 'italic 700 26px "Montserrat", sans-serif';
+    ctx.font = '700 34px "Caveat", cursive';
     ctx.textAlign = "center";
     ctx.fillText("see you soon ♡", 0, 0);
   } else if (stampId === "two-cities") {
@@ -232,7 +232,7 @@ export async function renderClassicStripCanvas(
   ctx.textAlign = "left";
 
   if (cleanNames) {
-    ctx.font = '700 34px "Montserrat", sans-serif';
+    ctx.font = '700 42px "Caveat", cursive';
     ctx.fillText(cleanNames, padX, height - 150);
   } else {
     ctx.font = '700 28px "Montserrat", sans-serif';
@@ -242,7 +242,7 @@ export async function renderClassicStripCanvas(
   if (cleanNote) {
     ctx.save();
     ctx.globalAlpha = 0.86;
-    ctx.font = 'italic 500 24px "Poppins", sans-serif';
+    ctx.font = '600 28px "Caveat", cursive';
     ctx.fillText(cleanNote, padX, height - 102);
     ctx.restore();
   }
@@ -308,7 +308,7 @@ export async function renderInstagramStoryCanvas(
   const distKm = typeof opts.distanceKm === "number" ? opts.distanceKm : calculateHaversineKm(pA, pB);
 
   ctx.fillStyle = "#E85D26";
-  ctx.font = 'italic 600 28px "Poppins", sans-serif';
+  ctx.font = '600 32px "Caveat", cursive';
   ctx.fillText(
     `${opts.cityA?.trim() || fallbackA.name} to ${opts.cityB?.trim() || fallbackB.name} · ${formatDistanceKm(distKm)}`,
     width / 2,
