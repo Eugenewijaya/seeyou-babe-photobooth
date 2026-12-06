@@ -24,3 +24,10 @@ service-account*.json
 *.log
 .DS_Store
 Thumbs.db
+
+# HyperFrames build artifacts & rendered videos
+.hyperframes/
+promo-hyperframes/**/snapshots*/
+promo-hyperframes/**/*.mp4
+promo-hyperframes/**/assets/*.wav
+

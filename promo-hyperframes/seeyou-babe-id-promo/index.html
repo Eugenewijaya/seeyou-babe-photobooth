@@ -1,0 +1,1481 @@
+<!doctype html>
+<html lang="id" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="./assets/gsap.min.js"></script>
+    <style>
+      :root {
+        --cream: #fff8f3;
+        --coral: #ff3b63;
+        --coral-deep: #d91c47;
+        --butter: #ffd166;
+        --mint: #18c29c;
+        --cobalt: #2358eb;
+        --ink: #181414;
+        --paper: #ffffff;
+        --font-display: "Barlow Condensed", sans-serif;
+        --font-body: "Plus Jakarta Sans", sans-serif;
+        --font-mono: "JetBrains Mono", monospace;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--cream);
+        font-family: var(--font-body);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--cream);
+      }
+
+      .clip {
+        position: absolute;
+        inset: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+      }
+
+      /* Balanced vertical stage safe from top HUD and bottom caption overlay */
+      .stage {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        padding: 204px 74px 250px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Persistent top editorial brand chrome */
+      .brand-chrome {
+        position: absolute;
+        top: 66px;
+        left: 70px;
+        right: 70px;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+
+      .chrome-pill {
+        padding: 10px 24px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.95);
+        color: var(--ink);
+        border: 3px solid var(--ink);
+        box-shadow: 0 7px 0 var(--ink);
+      }
+
+      .progress-rail {
+        position: absolute;
+        top: 146px;
+        left: 70px;
+        right: 70px;
+        height: 10px;
+        border-radius: 99px;
+        background: rgba(24, 20, 20, 0.16);
+        overflow: hidden;
+        z-index: 40;
+      }
+
+      #progress-fill {
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, var(--coral), var(--butter), var(--mint), var(--cobalt));
+        transform-origin: left center;
+      }
+
+      /* Reusable Pop Luxury Brand Primitives */
+      .sticker {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 16px 34px;
+        border-radius: 999px;
+        border: 4px solid var(--ink);
+        box-shadow: 0 10px 0 var(--ink);
+        font-family: var(--font-body);
+        font-weight: 800;
+        font-size: 28px;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .pop-card {
+        border-radius: 34px;
+        border: 4.5px solid var(--ink);
+        box-shadow: 0 15px 0 var(--ink);
+      }
+
+      .headline-xl {
+        font-family: var(--font-display);
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: -0.02em;
+        line-height: 0.92;
+        text-align: center;
+      }
+
+      .orb {
+        position: absolute;
+        border-radius: 9999px;
+        pointer-events: none;
+      }
+
+      .sparkle {
+        position: absolute;
+        pointer-events: none;
+      }
+
+      /* ================= SCENE 1: CORAL POP HOOK ================= */
+      #scene-1 {
+        background: linear-gradient(155deg, #ff3b63 0%, #ff574d 55%, #ff2e63 100%);
+      }
+
+      .s1-grid-dots {
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(255, 248, 243, 0.25) 3.5px, transparent 3.5px);
+        background-size: 48px 48px;
+      }
+
+      .s1-card {
+        width: 100%;
+        background: var(--cream);
+        padding: 72px 46px 66px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 24px;
+        position: relative;
+      }
+
+      .s1-line {
+        font-size: 130px;
+        color: var(--ink);
+      }
+
+      .s1-line-accent {
+        color: var(--coral-deep);
+      }
+
+      /* ================= SCENE 2: COLOR SPLIT STORY ================= */
+      #scene-2 {
+        background: var(--cream);
+      }
+
+      .city-stack {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+        position: relative;
+        margin-bottom: 50px;
+      }
+
+      .city-card {
+        width: 100%;
+        padding: 40px 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: #ffffff;
+      }
+
+      .city-card-a {
+        background: var(--coral-deep);
+      }
+
+      .city-card-b {
+        background: var(--cobalt);
+      }
+
+      .city-name {
+        font-family: var(--font-display);
+        font-weight: 900;
+        font-size: 100px;
+        line-height: 0.9;
+        letter-spacing: -0.02em;
+      }
+
+      .city-meta {
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 700;
+      }
+
+      .s2-vs-badge {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 5;
+        background: var(--butter);
+        color: var(--ink);
+      }
+
+      .s2-pills {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 18px;
+        margin-top: 34px;
+      }
+
+      .s2-mini-pill {
+        padding: 15px 28px;
+        border-radius: 999px;
+        border: 3.5px solid var(--ink);
+        box-shadow: 0 8px 0 var(--ink);
+        font-size: 28px;
+        font-weight: 800;
+      }
+
+      /* ================= SCENE 3: 3D SPLIT-STRIP LIVE DEMO ================= */
+      #scene-3 {
+        background: linear-gradient(180deg, #e7eeff 0%, #f4edff 100%);
+      }
+
+      .strip-stage-3d {
+        perspective: 1400px;
+        margin-top: 34px;
+        position: relative;
+      }
+
+      .photostrip {
+        width: 492px;
+        padding: 18px 18px 22px;
+        background: #ffffff;
+        border: 4px solid var(--ink);
+        border-radius: 14px;
+        box-shadow: 0 22px 0 rgba(24, 20, 20, 0.14), 0 12px 0 var(--ink);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        transform-style: preserve-3d;
+      }
+
+      .strip-row {
+        position: relative;
+        width: 100%;
+        height: 202px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0;
+        background: #1b1818;
+        overflow: hidden;
+      }
+
+      .strip-cell {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+
+      .strip-flash {
+        position: absolute;
+        inset: 0;
+        background: #ffffff;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .strip-countdown {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-display);
+        font-weight: 900;
+        font-size: 112px;
+        color: #ffffff;
+        text-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .strip-foot {
+        display: flex;
+        justify-content: space-between;
+        font-family: var(--font-mono);
+        font-size: 18px;
+        font-weight: 700;
+        color: #3a3231;
+        padding-top: 4px;
+      }
+
+      .floating-link-chip {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 20;
+        background: var(--butter);
+        color: var(--ink);
+        font-family: var(--font-mono);
+        font-size: 30px;
+        font-weight: 700;
+        padding: 20px 38px;
+        border-radius: 999px;
+        border: 4px solid var(--ink);
+        box-shadow: 0 12px 0 var(--ink);
+        white-space: nowrap;
+        opacity: 0;
+      }
+
+      /* ================= SCENE 4: BUCIN MAP + 3 CUTE VEHICLES ================= */
+      #scene-4 {
+        background: linear-gradient(180deg, #e2fbf3 0%, #f1fffb 100%);
+      }
+
+      .map-card {
+        position: relative;
+        width: 100%;
+        height: 880px;
+        background: #f5f0ee;
+        overflow: hidden;
+        margin-top: 26px;
+      }
+
+      .map-panel {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        opacity: 0;
+      }
+
+      .map-canvas-area {
+        position: relative;
+        flex: 1;
+        overflow: hidden;
+      }
+
+      .map-hud {
+        height: 196px;
+        background: #ffffff;
+        border-top: 4px solid var(--ink);
+        padding: 24px 36px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .hud-km {
+        font-family: var(--font-display);
+        font-weight: 900;
+        font-size: 94px;
+        line-height: 0.9;
+        color: var(--ink);
+      }
+
+      .hud-route {
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 700;
+        color: #463d3c;
+        margin-bottom: 8px;
+      }
+
+      .hud-pill {
+        padding: 14px 26px;
+        border-radius: 999px;
+        border: 3.5px solid var(--ink);
+        box-shadow: 0 6px 0 var(--ink);
+        font-family: var(--font-mono);
+        font-weight: 700;
+        font-size: 28px;
+        color: #ffffff;
+        white-space: nowrap;
+      }
+
+      .speech-bucin {
+        position: absolute;
+        background: var(--ink);
+        color: #ffffff;
+        font-family: var(--font-body);
+        font-weight: 800;
+        font-size: 28px;
+        padding: 12px 26px;
+        border-radius: 999px;
+        border: 3px solid var(--ink);
+        white-space: nowrap;
+        box-shadow: 0 8px 18px rgba(24, 20, 20, 0.25);
+      }
+
+      .vehicle-actor {
+        position: absolute;
+        left: 0;
+        top: 0;
+        pointer-events: none;
+      }
+
+      .lyric-bar {
+        margin-top: 28px;
+        width: 100%;
+        background: #ffffff;
+        border: 4px solid var(--ink);
+        box-shadow: 0 10px 0 var(--ink);
+        border-radius: 999px;
+        padding: 20px 34px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+      }
+
+      .lyric-text {
+        font-family: var(--font-display);
+        font-weight: 900;
+        font-size: 46px;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+      }
+
+      .eq-bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        height: 44px;
+      }
+
+      .eq-bar {
+        width: 10px;
+        border-radius: 99px;
+        height: 22px;
+        transform-origin: bottom center;
+      }
+
+      /* ================= SCENE 5: PRINTER + 3 VIDEO FORMATS ================= */
+      #scene-5 {
+        background: linear-gradient(180deg, #fff0be 0%, #fff7df 100%);
+      }
+
+      .printer-machine {
+        width: 680px;
+        padding: 24px 34px 22px;
+        border-radius: 26px;
+        border: 4px solid var(--ink);
+        background: linear-gradient(180deg, #f3f1ef 0%, #cdcbc7 52%, #a8a4a0 100%);
+        box-shadow: 0 14px 0 var(--ink), inset 0 4px 0 rgba(255, 255, 255, 0.85);
+        position: relative;
+        z-index: 10;
+      }
+
+      .printer-top-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--ink);
+        margin-bottom: 16px;
+      }
+
+      .printer-slot-mouth {
+        width: 100%;
+        height: 24px;
+        border-radius: 999px;
+        background: var(--ink);
+        box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.85);
+      }
+
+      .printer-mask {
+        width: 520px;
+        height: 610px;
+        overflow: hidden;
+        margin-top: -10px;
+        display: flex;
+        justify-content: center;
+        padding-top: 8px;
+      }
+
+      .ratio-row {
+        display: flex;
+        gap: 18px;
+        margin-top: 26px;
+        width: 100%;
+        justify-content: center;
+      }
+
+      .ratio-card {
+        flex: 1;
+        padding: 22px 14px;
+        border-radius: 24px;
+        border: 4px solid var(--ink);
+        box-shadow: 0 10px 0 var(--ink);
+        text-align: center;
+        color: #ffffff;
+      }
+
+      .ratio-num {
+        font-family: var(--font-display);
+        font-weight: 900;
+        font-size: 62px;
+        line-height: 1;
+      }
+
+      .ratio-sub {
+        font-family: var(--font-body);
+        font-weight: 800;
+        font-size: 28px;
+        margin-top: 6px;
+      }
+
+      /* ================= SCENE 6: LUXURY BRAND FINALE ================= */
+      #scene-6 {
+        background: #141112;
+        color: var(--cream);
+      }
+
+      .s6-glow-a {
+        width: 820px;
+        height: 820px;
+        background: radial-gradient(circle, rgba(255, 59, 99, 0.52) 0%, transparent 70%);
+        top: -140px;
+        left: -180px;
+      }
+
+      .s6-glow-b {
+        width: 780px;
+        height: 780px;
+        background: radial-gradient(circle, rgba(255, 209, 102, 0.36) 0%, transparent 70%);
+        bottom: -140px;
+        right: -180px;
+      }
+
+      .s6-glow-c {
+        width: 620px;
+        height: 620px;
+        background: radial-gradient(circle, rgba(24, 194, 156, 0.24) 0%, transparent 70%);
+        top: 640px;
+        right: -160px;
+      }
+
+      .s6-brand-1 {
+        font-size: 162px;
+        color: var(--cream);
+      }
+
+      .s6-brand-2 {
+        font-size: 150px;
+        color: var(--butter);
+      }
+
+      .s6-cta {
+        margin-top: 44px;
+        padding: 28px 52px;
+        border-radius: 999px;
+        background: var(--coral-deep);
+        color: #ffffff;
+        border: 4px solid var(--cream);
+        box-shadow: 0 12px 0 var(--butter);
+        font-family: var(--font-body);
+        font-weight: 800;
+        font-size: 34px;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+      }
+
+      .s6-credit {
+        margin-top: 50px;
+        padding: 16px 36px;
+        border-radius: 999px;
+        background: rgba(255, 248, 243, 0.14);
+        border: 2.5px solid rgba(255, 248, 243, 0.42);
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--cream);
+        letter-spacing: 0.03em;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="30"
+      data-width="1080"
+      data-height="1920"
+    >
+      <!-- Energetic 122 BPM Indie-Pop Audio Track -->
+      <audio
+        id="bgm-promo"
+        src="./assets/promo-beat-122bpm.wav"
+        data-start="0"
+        data-duration="30"
+        data-track-index="10"
+      ></audio>
+
+      <!-- Persistent Top Editorial Brand Chrome -->
+      <div class="brand-chrome" data-layout-allow-safe-zone>
+        <span class="chrome-pill" data-layout-allow-safe-zone>★ seeyou babe</span>
+        <span class="chrome-pill" style="background: #ffd166" data-layout-allow-safe-zone>IG @epidoey</span>
+      </div>
+      <div class="progress-rail" data-layout-allow-safe-zone>
+        <div id="progress-fill"></div>
+      </div>
+
+      <!-- ================= SCENE 1 (0.0s - 4.5s): HOOK NAMPOL ================= -->
+      <section
+        id="scene-1"
+        class="clip"
+        data-start="0"
+        data-duration="4.5"
+        data-track-index="0"
+      >
+        <div class="s1-grid-dots"></div>
+        <div class="orb" data-layout-allow-overflow style="width: 440px; height: 440px; background: #ffd166; top: -110px; right: -120px; opacity: 0.92;"></div>
+        <div class="orb" data-layout-allow-overflow style="width: 380px; height: 380px; background: #18c29c; bottom: -100px; left: -110px; opacity: 0.92;"></div>
+        <div id="s1-star-a" class="sparkle" data-layout-allow-overflow style="top: 320px; left: 90px;">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="#FFD166"><path d="M12 1l2.8 7.2L22 11l-7.2 2.8L12 21l-2.8-7.2L2 11l7.2-2.8z"/></svg>
+        </div>
+        <div id="s1-star-b" class="sparkle" data-layout-allow-overflow style="bottom: 340px; right: 92px;">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="#FFF8F3"><path d="M12 1l2.8 7.2L22 11l-7.2 2.8L12 21l-2.8-7.2L2 11l7.2-2.8z"/></svg>
+        </div>
+
+        <div class="stage">
+          <div id="s1-top-sticker" class="sticker" data-layout-allow-safe-zone style="background: #ffd166; margin-bottom: 40px;">
+            ★ VIRAL LDR DATE IDEA
+          </div>
+
+          <div id="s1-card" class="pop-card s1-card" data-layout-allow-safe-zone>
+            <div id="s1-l1" class="headline-xl s1-line" data-layout-allow-safe-zone>LDR-AN TAPI</div>
+            <div id="s1-l2" class="headline-xl s1-line s1-line-accent" data-layout-allow-safe-zone>MAU PHOTOBOOTH</div>
+            <div id="s1-l3" class="headline-xl s1-line" data-layout-allow-safe-zone>BARENG AYANG?!</div>
+          </div>
+
+          <div id="s1-bottom-sticker" class="sticker" data-layout-allow-safe-zone style="background: #18c29c; color: #181414; margin-top: 44px; font-size: 32px; padding: 20px 44px;">
+            BISA BANGET BESTIE! ♥
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 2 (4.5s - 9.5s): STORY & SOLUTION ================= -->
+      <section
+        id="scene-2"
+        class="clip"
+        data-start="4.5"
+        data-duration="5.0"
+        data-track-index="1"
+      >
+        <div class="orb" data-layout-allow-overflow style="width: 520px; height: 520px; background: rgba(255, 209, 102, 0.36); top: 180px; left: -180px;"></div>
+        <div class="orb" data-layout-allow-overflow style="width: 480px; height: 480px; background: rgba(35, 88, 235, 0.14); bottom: 160px; right: -160px;"></div>
+
+        <div class="stage">
+          <div class="city-stack">
+            <div id="s2-card-a" class="pop-card city-card city-card-a" data-layout-allow-safe-zone>
+              <div>
+                <div class="city-meta" data-layout-allow-safe-zone>KAMU · POSISI KIRI</div>
+                <div class="city-name" data-layout-allow-safe-zone>JAKARTA</div>
+              </div>
+              <div class="city-meta" data-layout-allow-safe-zone style="font-size: 30px">21:00 WIB</div>
+            </div>
+
+            <div id="s2-vs" class="sticker s2-vs-badge" data-layout-allow-safe-zone>⚡ 5,784 KM? SANTAI!</div>
+
+            <div id="s2-card-b" class="pop-card city-card city-card-b" data-layout-allow-safe-zone>
+              <div>
+                <div class="city-meta" data-layout-allow-safe-zone>AYANG · POSISI KANAN</div>
+                <div class="city-name" data-layout-allow-safe-zone>TOKYO</div>
+              </div>
+              <div class="city-meta" data-layout-allow-safe-zone style="font-size: 30px">23:00 JST</div>
+            </div>
+          </div>
+
+          <div id="s2-headline" class="headline-xl" data-layout-allow-safe-zone style="font-size: 112px; color: var(--ink);">
+            4 POSE · 1 LAGU<br /><span style="color: var(--coral-deep);">2 KOTA BERBEDA!</span>
+          </div>
+
+          <div class="s2-pills">
+            <span id="s2-p1" class="s2-mini-pill" data-layout-allow-safe-zone style="background: #ffd166;">✓ Tanpa Install</span>
+            <span id="s2-p2" class="s2-mini-pill" data-layout-allow-safe-zone style="background: #18c29c;">✓ Tanpa Login</span>
+            <span id="s2-p3" class="s2-mini-pill" data-layout-allow-safe-zone style="background: #d91c47; color: #ffffff;">✓ Link 24 Jam</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 3 (9.5s - 15.5s): 3D SPLIT-STRIP LIVE DEMO ================= -->
+      <section
+        id="scene-3"
+        class="clip"
+        data-start="9.5"
+        data-duration="6.0"
+        data-track-index="2"
+      >
+        <div class="orb" data-layout-allow-overflow style="width: 400px; height: 400px; background: rgba(255, 209, 102, 0.34); top: 210px; right: -140px;"></div>
+        <div class="orb" data-layout-allow-overflow style="width: 360px; height: 360px; background: rgba(24, 194, 156, 0.22); bottom: 180px; left: -120px;"></div>
+
+        <div class="stage">
+          <div id="s3-badge" class="sticker" data-layout-allow-safe-zone style="background: #2358eb; color: #ffffff; margin-bottom: 20px;">
+            ★ CARA MAINNYA SIMPEL POL!
+          </div>
+          <div id="s3-title" class="headline-xl" data-layout-allow-safe-zone style="font-size: 90px; color: var(--ink);">
+            KAMU KIRI, AYANG KANAN<br /><span style="color: var(--coral-deep);">NYATU TANPA BATAS!</span>
+          </div>
+
+          <div class="strip-stage-3d">
+            <div id="s3-strip" class="photostrip" data-layout-allow-overflow>
+              <!-- Row 1: Completing Hand-Heart across 0px seam -->
+              <div class="strip-row">
+                <div id="s3-l0" class="strip-cell" style="opacity: 0;">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#DDDAD7"/>
+                    <path d="M12 106 C18 76, 36 68, 58 68 C78 68, 92 78, 98 106 Z" fill="#2A2828"/>
+                    <ellipse cx="56" cy="44" rx="18" ry="22" fill="#BDB7B2"/>
+                    <path d="M37 42 C36 22, 52 16, 66 20 C76 23, 76 34, 73 42 C68 32, 46 31, 37 42 Z" fill="#1D1B1B"/>
+                    <circle cx="51" cy="44" r="2" fill="#1D1B1B"/><circle cx="64" cy="44" r="2" fill="#1D1B1B"/>
+                    <path d="M53 54 Q58 58 63 54" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M88 76 C94 56, 108 50, 120 60 L120 71 C111 64, 102 69, 98 78 L120 93 L120 101 L86 84 Z" fill="#CFC9C4" stroke="#4D4846" stroke-width="1.3"/>
+                  </svg>
+                </div>
+                <div id="s3-r0" class="strip-cell" style="opacity: 0;">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#E3E0DD"/>
+                    <path d="M22 106 C28 78, 44 70, 66 70 C88 70, 102 80, 108 106 Z" fill="#3B3838"/>
+                    <path d="M40 34 C40 16, 86 16, 88 46 C90 66, 94 82, 86 92 L42 90 C36 74, 38 50, 40 34 Z" fill="#1F1D1D"/>
+                    <ellipse cx="64" cy="46" rx="17" ry="21" fill="#CFCAC5"/>
+                    <circle cx="57" cy="46" r="2" fill="#1D1B1B"/><circle cx="70" cy="46" r="2" fill="#1D1B1B"/>
+                    <path d="M58 55 Q63 59 68 55" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M32 76 C26 56, 12 50, 0 60 L0 71 C9 64, 18 69, 22 78 L0 93 L0 101 L34 84 Z" fill="#D5CFC9" stroke="#4D4846" stroke-width="1.3"/>
+                  </svg>
+                </div>
+                <div id="s3-cd0" class="strip-countdown">3</div>
+                <div id="s3-fl0" class="strip-flash"></div>
+              </div>
+
+              <!-- Row 2: Mutual Gaze -->
+              <div class="strip-row">
+                <div id="s3-l1" class="strip-cell" style="opacity: 0;">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#DDDAD7"/>
+                    <path d="M16 106 C22 76, 44 68, 66 70 C88 72, 100 84, 106 106 Z" fill="#2A2828"/>
+                    <ellipse cx="68" cy="45" rx="18" ry="21" fill="#BDB7B2"/>
+                    <path d="M48 40 C50 20, 72 16, 84 26 C89 32, 86 42, 84 44 C78 32, 58 30, 48 40 Z" fill="#1D1B1B"/>
+                    <circle cx="71" cy="44" r="2" fill="#1D1B1B"/><circle cx="81" cy="44" r="2" fill="#1D1B1B"/>
+                    <path d="M72 54 Q77 57 81 53" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div id="s3-r1" class="strip-cell" style="opacity: 0;">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#E3E0DD"/>
+                    <path d="M14 106 C20 82, 34 72, 56 70 C78 68, 98 78, 104 106 Z" fill="#3B3838"/>
+                    <path d="M32 34 C34 16, 78 18, 82 48 C84 68, 88 84, 78 94 L34 90 C28 72, 30 50, 32 34 Z" fill="#1F1D1D"/>
+                    <ellipse cx="52" cy="46" rx="17" ry="21" fill="#CFCAC5"/>
+                    <circle cx="40" cy="45" r="2" fill="#1D1B1B"/><circle cx="50" cy="45" r="2" fill="#1D1B1B"/>
+                    <path d="M41 55 Q46 58 51 54" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div id="s3-fl1" class="strip-flash"></div>
+              </div>
+
+              <!-- Row 3: Chin on Hands -->
+              <div class="strip-row">
+                <div id="s3-l2" class="strip-cell" style="opacity: 0;">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#DDDAD7"/>
+                    <path d="M18 106 C24 78, 42 72, 62 72 C82 72, 98 80, 104 106 Z" fill="#2A2828"/>
+                    <ellipse cx="62" cy="46" rx="18" ry="21" fill="#BDB7B2"/>
+                    <path d="M43 42 C42 22, 60 17, 74 22 C82 26, 82 36, 80 43 C73 33, 52 32, 43 42 Z" fill="#1D1B1B"/>
+                    <circle cx="56" cy="44" r="2" fill="#1D1B1B"/><circle cx="69" cy="44" r="2" fill="#1D1B1B"/>
+                    <path d="M58 53 Q62 56 67 53" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                    <path d="M40 76 Q46 58 54 64 L52 78 Z" fill="#CFC9C4" stroke="#555" stroke-width="1.2"/>
+                    <path d="M84 76 Q78 58 70 64 L72 78 Z" fill="#CFC9C4" stroke="#555" stroke-width="1.2"/>
+                  </svg>
+                </div>
+                <div id="s3-r2" class="strip-cell" style="opacity: 0;">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#E3E0DD"/>
+                    <path d="M16 106 C22 80, 40 72, 60 72 C80 72, 96 78, 102 106 Z" fill="#3B3838"/>
+                    <path d="M36 34 C38 16, 82 16, 86 46 C88 68, 92 84, 82 94 L38 92 C32 72, 34 50, 36 34 Z" fill="#1F1D1D"/>
+                    <ellipse cx="60" cy="46" rx="17" ry="21" fill="#CFCAC5"/>
+                    <circle cx="53" cy="45" r="2" fill="#1D1B1B"/><circle cx="66" cy="45" r="2" fill="#1D1B1B"/>
+                    <path d="M55 54 Q60 58 65 54" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                    <path d="M39 76 Q45 58 52 64 L50 78 Z" fill="#D5CFC9" stroke="#555" stroke-width="1.2"/>
+                    <path d="M81 76 Q75 58 68 64 L70 78 Z" fill="#D5CFC9" stroke="#555" stroke-width="1.2"/>
+                  </svg>
+                </div>
+                <div id="s3-fl2" class="strip-flash"></div>
+              </div>
+
+              <!-- Row 4: Pointing & Laughing -->
+              <div class="strip-row">
+                <div id="s3-l3" class="strip-cell" style="opacity: 0;">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#DDDAD7"/>
+                    <path d="M10 106 C16 76, 36 68, 56 68 C74 68, 86 78, 92 106 Z" fill="#2A2828"/>
+                    <ellipse cx="52" cy="44" rx="18" ry="21" fill="#BDB7B2"/>
+                    <path d="M33 41 C33 21, 52 16, 65 21 C73 25, 72 36, 70 42 C63 32, 43 32, 33 41 Z" fill="#1D1B1B"/>
+                    <path d="M45 43 Q48 40 51 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M57 43 Q60 40 63 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M47 52 Q54 60 61 52 Z" fill="#1D1B1B"/>
+                    <path d="M78 66 L114 62 C117 62 117 68 113 69 L82 74 Z" fill="#CFC9C4" stroke="#4D4846" stroke-width="1.2"/>
+                  </svg>
+                </div>
+                <div id="s3-r3" class="strip-cell" style="opacity: 0;">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#E3E0DD"/>
+                    <path d="M28 106 C34 78, 48 68, 68 68 C88 68, 102 78, 108 106 Z" fill="#3B3838"/>
+                    <path d="M44 33 C46 15, 90 16, 94 46 C96 68, 100 84, 90 94 L46 92 C40 72, 42 50, 44 33 Z" fill="#1F1D1D"/>
+                    <ellipse cx="68" cy="44" rx="17" ry="21" fill="#CFCAC5"/>
+                    <path d="M59 43 Q62 40 65 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M71 43 Q74 40 77 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M61 52 Q68 60 75 52 Z" fill="#1D1B1B"/>
+                    <path d="M42 66 L6 62 C3 62 3 68 7 69 L38 74 Z" fill="#D5CFC9" stroke="#4D4846" stroke-width="1.2"/>
+                  </svg>
+                </div>
+                <div id="s3-fl3" class="strip-flash"></div>
+              </div>
+
+              <div class="strip-foot" data-layout-ignore>
+                <span>seeyou babe ★</span>
+                <span>JKT ✈ TYO · IG @epidoey</span>
+              </div>
+            </div>
+
+            <div id="s3-link-chip" class="floating-link-chip" data-layout-allow-safe-zone>
+              KIRIM LINK 24 JAM ✈
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 4 (15.5s - 21.5s): BUCIN MAP + 3 VEHICLES ================= -->
+      <section
+        id="scene-4"
+        class="clip"
+        data-start="15.5"
+        data-duration="6.0"
+        data-track-index="3"
+      >
+        <div class="stage">
+          <div id="s4-badge" class="sticker" data-layout-allow-safe-zone style="background: #d91c47; color: #ffffff; margin-bottom: 18px;">
+            ✈🚗🛵 PETA BUCIN + JARAK KM!
+          </div>
+          <div id="s4-title" class="headline-xl" data-layout-allow-safe-zone style="font-size: 90px; color: var(--ink);">
+            LIHAT SEJAUH APA<br /><span style="color: var(--cobalt);">KANGEN KALIAN ♥</span>
+          </div>
+
+          <div id="s4-map-card" class="pop-card map-card" data-layout-allow-safe-zone>
+            <!-- Panel A: Airplane (Jakarta -> Tokyo) -->
+            <div id="s4-plane-panel" class="map-panel">
+              <div class="map-canvas-area" style="background: #eaf2ff;">
+                <svg viewBox="0 0 932 684" width="100%" height="100%" preserveAspectRatio="none">
+                  <defs>
+                    <pattern id="ggrid1" width="60" height="60" patternUnits="userSpaceOnUse">
+                      <path d="M 60 0 L 0 0 0 60" fill="none" stroke="rgba(35,88,235,0.11)" stroke-width="1.5"/>
+                    </pattern>
+                  </defs>
+                  <rect width="932" height="684" fill="url(#ggrid1)"/>
+                  <path d="M 80 530 Q 170 465 310 505 Q 430 545 360 630 L 120 640 Z" fill="#FFE6D8" stroke="#181414" stroke-width="3.5"/>
+                  <path d="M 590 115 Q 740 75 860 160 Q 820 295 660 265 Z" fill="#D5F6EC" stroke="#181414" stroke-width="3.5"/>
+                  <path d="M 220 520 Q 460 175 740 200" fill="none" stroke="rgba(24,20,20,0.22)" stroke-width="6" stroke-dasharray="14 14"/>
+                  <path id="s4-plane-arc" d="M 220 520 Q 460 175 740 200" fill="none" stroke="#2358EB" stroke-width="9" stroke-linecap="round" stroke-dasharray="720" stroke-dashoffset="720"/>
+                  <circle cx="220" cy="520" r="18" fill="#181414" stroke="#fff" stroke-width="5"/>
+                  <circle cx="740" cy="200" r="18" fill="#FF3B63" stroke="#fff" stroke-width="5"/>
+                  <rect x="130" y="548" width="180" height="48" rx="24" fill="#fff" stroke="#181414" stroke-width="3.5"/>
+                  <text x="220" y="582" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="28" fill="#181414">JAKARTA</text>
+                  <rect x="656" y="228" width="168" height="48" rx="24" fill="#fff" stroke="#181414" stroke-width="3.5"/>
+                  <text x="740" y="262" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="28" fill="#181414">TOKYO</text>
+                </svg>
+                <div id="s4-plane-actor" class="vehicle-actor">
+                  <svg width="102" height="102" viewBox="0 0 64 64">
+                    <path d="M58 32 L38 25 L22 6 L16 6 L24 25 L10 26 L5 18 L1 18 L5 32 L1 46 L5 46 L10 38 L24 39 L16 58 L22 58 L38 39 Z" fill="#181414" stroke="#FFF8F3" stroke-width="3"/>
+                    <circle cx="34" cy="32" r="5.5" fill="#FF3B63"/>
+                  </svg>
+                </div>
+                <div id="s4-plane-bubble" class="speech-bucin" data-layout-allow-safe-zone style="left: 230px; top: 145px;">otw kangen ♥</div>
+              </div>
+              <div class="map-hud">
+                <div>
+                  <div class="hud-route" data-layout-allow-safe-zone>JKT ✈ TYO · 7J 30M</div>
+                  <div class="hud-km" data-layout-allow-safe-zone>5,784 KM</div>
+                </div>
+                <div class="hud-pill" data-layout-allow-safe-zone style="background: #2358eb;">PESAWAT ✈</div>
+              </div>
+            </div>
+
+            <!-- Panel B: Cute Lovestruck Car (Jakarta -> Surabaya) -->
+            <div id="s4-car-panel" class="map-panel">
+              <div class="map-canvas-area" style="background: #fff1f3;">
+                <svg viewBox="0 0 932 684" width="100%" height="100%" preserveAspectRatio="none">
+                  <rect width="932" height="684" fill="#FFF2F4"/>
+                  <path d="M 60 375 Q 470 265 880 415 L 880 650 L 60 650 Z" fill="#FFE2B8" stroke="#181414" stroke-width="3.5"/>
+                  <path d="M 180 430 Q 470 270 760 410" fill="none" stroke="#181414" stroke-width="20" stroke-linecap="round"/>
+                  <path d="M 180 430 Q 470 270 760 410" fill="none" stroke="#FFD166" stroke-width="5.5" stroke-dasharray="18 16"/>
+                  <circle cx="180" cy="430" r="18" fill="#181414" stroke="#fff" stroke-width="5"/>
+                  <circle cx="760" cy="410" r="18" fill="#FF3B63" stroke="#fff" stroke-width="5"/>
+                  <rect x="90" y="462" width="180" height="48" rx="24" fill="#fff" stroke="#181414" stroke-width="3.5"/>
+                  <text x="180" y="496" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="28" fill="#181414">JAKARTA</text>
+                  <rect x="664" y="442" width="192" height="48" rx="24" fill="#fff" stroke="#181414" stroke-width="3.5"/>
+                  <text x="760" y="476" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="28" fill="#181414">SURABAYA</text>
+                </svg>
+                <div id="s4-car-actor" class="vehicle-actor">
+                  <div id="s4-car-bob">
+                    <svg width="166" height="114" viewBox="0 0 160 110">
+                      <path d="M 38 66 Q 18 46 22 24" fill="none" stroke="#181414" stroke-width="2.5"/>
+                      <path d="M 22 28 C 10 18, 8 6, 16 4 C 20 3, 22 8, 22 10 C 22 8, 24 3, 28 4 C 36 6, 34 18, 22 28 Z" fill="#FF3B63" stroke="#181414" stroke-width="2"/>
+                      <rect x="64" y="28" width="38" height="16" rx="5" fill="#FFD166" stroke="#181414" stroke-width="3.5"/>
+                      <path d="M 36 78 L 36 62 Q 44 40 68 38 L 96 38 Q 118 40 124 60 Q 142 62 142 78 Z" fill="#FF3B63" stroke="#181414" stroke-width="4"/>
+                      <rect x="58" y="45" width="52" height="20" rx="8" fill="#FFF8F3" stroke="#181414" stroke-width="3"/>
+                      <circle cx="74" cy="57" r="5" fill="#181414"/><circle cx="94" cy="57" r="5" fill="#181414"/>
+                      <circle cx="60" cy="80" r="13" fill="#181414"/><circle cx="60" cy="80" r="5" fill="#FFF8F3"/>
+                      <circle cx="118" cy="80" r="13" fill="#181414"/><circle cx="118" cy="80" r="5" fill="#FFF8F3"/>
+                    </svg>
+                  </div>
+                </div>
+                <div id="s4-car-bubble" class="speech-bucin" data-layout-allow-safe-zone style="left: 360px; top: 190px; background: #d91c47;">otw jemput ayang ♥</div>
+              </div>
+              <div class="map-hud">
+                <div>
+                  <div class="hud-route" data-layout-allow-safe-zone>JKT 🚗 SUB · ROADTRIP</div>
+                  <div class="hud-km" data-layout-allow-safe-zone>663 KM</div>
+                </div>
+                <div class="hud-pill" data-layout-allow-safe-zone style="background: #d91c47;">MOBIL BUCIN 🚗</div>
+              </div>
+            </div>
+
+            <!-- Panel C: Cute Vespa Scooter (Jakarta -> Bandung) -->
+            <div id="s4-scooter-panel" class="map-panel">
+              <div class="map-canvas-area" style="background: #e9fbf5;">
+                <svg viewBox="0 0 932 684" width="100%" height="100%" preserveAspectRatio="none">
+                  <rect width="932" height="684" fill="#E9FBF5"/>
+                  <path d="M 40 435 Q 480 295 900 420 L 900 660 L 40 660 Z" fill="#C4F1E3" stroke="#181414" stroke-width="3.5"/>
+                  <path d="M 210 440 Q 470 285 740 410" fill="none" stroke="#181414" stroke-width="18" stroke-linecap="round"/>
+                  <path d="M 210 440 Q 470 285 740 410" fill="none" stroke="#FFF8F3" stroke-width="5.5" stroke-dasharray="16 14"/>
+                  <circle cx="210" cy="440" r="18" fill="#181414" stroke="#fff" stroke-width="5"/>
+                  <circle cx="740" cy="410" r="18" fill="#FF3B63" stroke="#fff" stroke-width="5"/>
+                  <rect x="120" y="472" width="180" height="48" rx="24" fill="#fff" stroke="#181414" stroke-width="3.5"/>
+                  <text x="210" y="506" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="28" fill="#181414">JAKARTA</text>
+                  <rect x="650" y="442" width="180" height="48" rx="24" fill="#fff" stroke="#181414" stroke-width="3.5"/>
+                  <text x="740" y="476" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="28" fill="#181414">BANDUNG</text>
+                </svg>
+                <div id="s4-scooter-actor" class="vehicle-actor">
+                  <div id="s4-scooter-bob">
+                    <svg width="152" height="118" viewBox="0 0 146 114">
+                      <path d="M 60 44 Q 32 34 14 48" fill="none" stroke="#FF3B63" stroke-width="8" stroke-linecap="round"/>
+                      <rect x="52" y="40" width="28" height="32" rx="12" fill="#181414"/>
+                      <circle cx="68" cy="28" r="15" fill="#FFD166" stroke="#181414" stroke-width="3.5"/>
+                      <path d="M 38 78 Q 38 58 64 60 L 90 74 L 102 46 L 112 46 Q 124 64 116 84 L 42 84 Z" fill="#18C29C" stroke="#181414" stroke-width="4"/>
+                      <rect x="44" y="56" width="28" height="10" rx="5" fill="#FF3B63" stroke="#181414" stroke-width="2.5"/>
+                      <circle cx="52" cy="88" r="12" fill="#181414"/><circle cx="52" cy="88" r="4.5" fill="#FFF8F3"/>
+                      <circle cx="108" cy="88" r="12" fill="#181414"/><circle cx="108" cy="88" r="4.5" fill="#FFF8F3"/>
+                    </svg>
+                  </div>
+                </div>
+                <div id="s4-scooter-bubble" class="speech-bucin" data-layout-allow-safe-zone style="left: 380px; top: 190px; background: #18c29c; color: #181414;">tunggu aku ya! ♥</div>
+              </div>
+              <div class="map-hud">
+                <div>
+                  <div class="hud-route" data-layout-allow-safe-zone>JKT 🛵 BDO · MOTORAN</div>
+                  <div class="hud-km" data-layout-allow-safe-zone>118 KM</div>
+                </div>
+                <div class="hud-pill" data-layout-allow-safe-zone style="background: #18c29c; color: #181414;">VESPA BUCIN 🛵</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="s4-lyric" class="lyric-bar" data-layout-allow-safe-zone>
+            <span class="lyric-text" data-layout-allow-safe-zone>♪ "OTW NYEBERANG PETA BUAT KAMU ♥"</span>
+            <div class="eq-bars">
+              <div class="eq-bar eq-1" style="background: #ff3b63;"></div>
+              <div class="eq-bar eq-2" style="background: #ffd166;"></div>
+              <div class="eq-bar eq-3" style="background: #18c29c;"></div>
+              <div class="eq-bar eq-4" style="background: #2358eb;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 5 (21.5s - 26.0s): PRINTER + 3 VIDEO FORMATS ================= -->
+      <section
+        id="scene-5"
+        class="clip"
+        data-start="21.5"
+        data-duration="4.5"
+        data-track-index="4"
+      >
+        <div class="orb" data-layout-allow-overflow style="width: 420px; height: 420px; background: rgba(255, 59, 99, 0.14); top: 200px; left: -160px;"></div>
+        <div class="orb" data-layout-allow-overflow style="width: 400px; height: 400px; background: rgba(24, 194, 156, 0.18); bottom: 220px; right: -140px;"></div>
+
+        <div class="stage" style="justify-content: flex-start; padding-top: 196px;">
+          <div id="s5-printer" class="printer-machine" data-layout-allow-safe-zone>
+            <div class="printer-top-row">
+              <span data-layout-allow-safe-zone>SEEYOU BABE · 01</span>
+              <span data-layout-allow-safe-zone style="color: #15803d;">● MENCETAK</span>
+            </div>
+            <div class="printer-slot-mouth"></div>
+          </div>
+
+          <div class="printer-mask" data-layout-allow-overflow>
+            <div
+              id="s5-strip"
+              class="photostrip"
+              data-layout-allow-overflow
+              data-layout-allow-occlusion
+              data-layout-ignore
+              style="width: 368px; height: 590px; padding: 14px; gap: 8px;"
+            >
+              <!-- Real 4-Pose Illustrated Couple Strip -->
+              <div class="strip-row" style="height: 124px;">
+                <div class="strip-cell">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#DDDAD7"/>
+                    <path d="M12 106 C18 76, 36 68, 58 68 C78 68, 92 78, 98 106 Z" fill="#2A2828"/>
+                    <ellipse cx="56" cy="44" rx="18" ry="22" fill="#BDB7B2"/>
+                    <path d="M37 42 C36 22, 52 16, 66 20 C76 23, 76 34, 73 42 C68 32, 46 31, 37 42 Z" fill="#1D1B1B"/>
+                    <circle cx="51" cy="44" r="2" fill="#1D1B1B"/><circle cx="64" cy="44" r="2" fill="#1D1B1B"/>
+                    <path d="M53 54 Q58 58 63 54" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M88 76 C94 56, 108 50, 120 60 L120 71 C111 64, 102 69, 98 78 L120 93 L120 101 L86 84 Z" fill="#CFC9C4" stroke="#4D4846" stroke-width="1.3"/>
+                  </svg>
+                </div>
+                <div class="strip-cell">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#E3E0DD"/>
+                    <path d="M22 106 C28 78, 44 70, 66 70 C88 70, 102 80, 108 106 Z" fill="#3B3838"/>
+                    <path d="M40 34 C40 16, 86 16, 88 46 C90 66, 94 82, 86 92 L42 90 C36 74, 38 50, 40 34 Z" fill="#1F1D1D"/>
+                    <ellipse cx="64" cy="46" rx="17" ry="21" fill="#CFCAC5"/>
+                    <circle cx="57" cy="46" r="2" fill="#1D1B1B"/><circle cx="70" cy="46" r="2" fill="#1D1B1B"/>
+                    <path d="M58 55 Q63 59 68 55" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M32 76 C26 56, 12 50, 0 60 L0 71 C9 64, 18 69, 22 78 L0 93 L0 101 L34 84 Z" fill="#D5CFC9" stroke="#4D4846" stroke-width="1.3"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="strip-row" style="height: 124px;">
+                <div class="strip-cell">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#DDDAD7"/>
+                    <path d="M16 106 C22 76, 44 68, 66 70 C88 72, 100 84, 106 106 Z" fill="#2A2828"/>
+                    <ellipse cx="68" cy="45" rx="18" ry="21" fill="#BDB7B2"/>
+                    <path d="M48 40 C50 20, 72 16, 84 26 C89 32, 86 42, 84 44 C78 32, 58 30, 48 40 Z" fill="#1D1B1B"/>
+                    <circle cx="71" cy="44" r="2" fill="#1D1B1B"/><circle cx="81" cy="44" r="2" fill="#1D1B1B"/>
+                    <path d="M72 54 Q77 57 81 53" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div class="strip-cell">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#E3E0DD"/>
+                    <path d="M14 106 C20 82, 34 72, 56 70 C78 68, 98 78, 104 106 Z" fill="#3B3838"/>
+                    <path d="M32 34 C34 16, 78 18, 82 48 C84 68, 88 84, 78 94 L34 90 C28 72, 30 50, 32 34 Z" fill="#1F1D1D"/>
+                    <ellipse cx="52" cy="46" rx="17" ry="21" fill="#CFCAC5"/>
+                    <circle cx="40" cy="45" r="2" fill="#1D1B1B"/><circle cx="50" cy="45" r="2" fill="#1D1B1B"/>
+                    <path d="M41 55 Q46 58 51 54" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="strip-row" style="height: 124px;">
+                <div class="strip-cell">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#DDDAD7"/>
+                    <path d="M18 106 C24 78, 42 72, 62 72 C82 72, 98 80, 104 106 Z" fill="#2A2828"/>
+                    <ellipse cx="62" cy="46" rx="18" ry="21" fill="#BDB7B2"/>
+                    <path d="M43 42 C42 22, 60 17, 74 22 C82 26, 82 36, 80 43 C73 33, 52 32, 43 42 Z" fill="#1D1B1B"/>
+                    <circle cx="56" cy="44" r="2" fill="#1D1B1B"/><circle cx="69" cy="44" r="2" fill="#1D1B1B"/>
+                    <path d="M58 53 Q62 56 67 53" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                    <path d="M40 76 Q46 58 54 64 L52 78 Z" fill="#CFC9C4" stroke="#555" stroke-width="1.2"/>
+                    <path d="M84 76 Q78 58 70 64 L72 78 Z" fill="#CFC9C4" stroke="#555" stroke-width="1.2"/>
+                  </svg>
+                </div>
+                <div class="strip-cell">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#E3E0DD"/>
+                    <path d="M16 106 C22 80, 40 72, 60 72 C80 72, 96 78, 102 106 Z" fill="#3B3838"/>
+                    <path d="M36 34 C38 16, 82 16, 86 46 C88 68, 92 84, 82 94 L38 92 C32 72, 34 50, 36 34 Z" fill="#1F1D1D"/>
+                    <ellipse cx="60" cy="46" rx="17" ry="21" fill="#CFCAC5"/>
+                    <circle cx="53" cy="45" r="2" fill="#1D1B1B"/><circle cx="66" cy="45" r="2" fill="#1D1B1B"/>
+                    <path d="M55 54 Q60 58 65 54" stroke="#1D1B1B" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                    <path d="M39 76 Q45 58 52 64 L50 78 Z" fill="#D5CFC9" stroke="#555" stroke-width="1.2"/>
+                    <path d="M81 76 Q75 58 68 64 L70 78 Z" fill="#D5CFC9" stroke="#555" stroke-width="1.2"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="strip-row" style="height: 124px;">
+                <div class="strip-cell">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#DDDAD7"/>
+                    <path d="M10 106 C16 76, 36 68, 56 68 C74 68, 86 78, 92 106 Z" fill="#2A2828"/>
+                    <ellipse cx="52" cy="44" rx="18" ry="21" fill="#BDB7B2"/>
+                    <path d="M33 41 C33 21, 52 16, 65 21 C73 25, 72 36, 70 42 C63 32, 43 32, 33 41 Z" fill="#1D1B1B"/>
+                    <path d="M45 43 Q48 40 51 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M57 43 Q60 40 63 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M47 52 Q54 60 61 52 Z" fill="#1D1B1B"/>
+                    <path d="M78 66 L114 62 C117 62 117 68 113 69 L82 74 Z" fill="#CFC9C4" stroke="#4D4846" stroke-width="1.2"/>
+                  </svg>
+                </div>
+                <div class="strip-cell">
+                  <svg viewBox="0 0 120 106" width="100%" height="100%" preserveAspectRatio="none">
+                    <rect width="120" height="106" fill="#E3E0DD"/>
+                    <path d="M28 106 C34 78, 48 68, 68 68 C88 68, 102 78, 108 106 Z" fill="#3B3838"/>
+                    <path d="M44 33 C46 15, 90 16, 94 46 C96 68, 100 84, 90 94 L46 92 C40 72, 42 50, 44 33 Z" fill="#1F1D1D"/>
+                    <ellipse cx="68" cy="44" rx="17" ry="21" fill="#CFCAC5"/>
+                    <path d="M59 43 Q62 40 65 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M71 43 Q74 40 77 43" stroke="#1D1B1B" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M61 52 Q68 60 75 52 Z" fill="#1D1B1B"/>
+                    <path d="M42 66 L6 62 C3 62 3 68 7 69 L38 74 Z" fill="#D5CFC9" stroke="#4D4846" stroke-width="1.2"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="strip-foot" style="font-size: 15px;" data-layout-ignore>
+                <span>seeyou babe ★</span>
+                <span>IG @epidoey</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="s5-headline" class="headline-xl" data-layout-allow-safe-zone style="font-size: 82px; margin-top: 18px;">
+            AUTO JADI VIDEO<br /><span style="color: var(--coral-deep);">IG STORY BERGERAK!</span>
+          </div>
+
+          <div class="ratio-row">
+            <div id="s5-r1" class="ratio-card" data-layout-allow-safe-zone style="background: #d91c47;">
+              <div class="ratio-num" data-layout-allow-safe-zone>9:16</div>
+              <div class="ratio-sub" data-layout-allow-safe-zone>IG Story</div>
+            </div>
+            <div id="s5-r2" class="ratio-card" data-layout-allow-safe-zone style="background: #2358eb;">
+              <div class="ratio-num" data-layout-allow-safe-zone>4:3</div>
+              <div class="ratio-sub" data-layout-allow-safe-zone>Landscape</div>
+            </div>
+            <div id="s5-r3" class="ratio-card" data-layout-allow-safe-zone style="background: #18c29c; color: #181414;">
+              <div class="ratio-num" data-layout-allow-safe-zone>3:4</div>
+              <div class="ratio-sub" data-layout-allow-safe-zone>IG Feed</div>
+            </div>
+          </div>
+
+          <div id="s5-trust" class="sticker" data-layout-allow-safe-zone style="background: #ffffff; margin-top: 26px; font-size: 28px; padding: 14px 30px;">
+            🔒 Link 24 Jam · Foto 7 Hari · Video di HP
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SCENE 6 (26.0s - 30.0s): LUXURY BRAND CTA ================= -->
+      <section
+        id="scene-6"
+        class="clip"
+        data-start="26.0"
+        data-duration="4.0"
+        data-track-index="5"
+      >
+        <div class="orb s6-glow-a" data-layout-allow-overflow></div>
+        <div class="orb s6-glow-b" data-layout-allow-overflow></div>
+        <div class="orb s6-glow-c" data-layout-allow-overflow></div>
+
+        <div class="stage">
+          <div id="s6-star" style="margin-bottom: 34px;">
+            <svg width="118" height="118" viewBox="0 0 24 24" fill="#FFD166">
+              <path d="M12 1.5l3.05 6.65 7.3.8-5.45 4.95 1.55 7.2L12 17.5l-6.45 3.6 1.55-7.2L1.65 8.95l7.3-.8L12 1.5z"/>
+            </svg>
+          </div>
+
+          <div id="s6-b1" class="headline-xl s6-brand-1" data-layout-allow-safe-zone>SEEYOU BABE</div>
+          <div id="s6-b2" class="headline-xl s6-brand-2" data-layout-allow-safe-zone>PHOTOBOOTH</div>
+
+          <div id="s6-sub" data-layout-allow-safe-zone style="margin-top: 26px; font-size: 34px; font-weight: 700; color: #fff8f3; text-align: center;">
+            4 Pose · 1 Lagu · 2 Kota · Peta Bucin
+          </div>
+
+          <div id="s6-cta" class="s6-cta" data-layout-allow-safe-zone>AJAK AYANG COBA SEKARANG ♥</div>
+
+          <div id="s6-credit" class="s6-credit" data-layout-allow-safe-zone>crafted by Instagram @epidoey</div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      // Global top progress bar across 0 -> 30s
+      tl.fromTo("#progress-fill", { scaleX: 0 }, { scaleX: 1, duration: 30, ease: "none" }, 0);
+
+      // ================= SCENE 1 (0.0s - 4.5s) =================
+      tl.fromTo(
+        "#s1-card",
+        { scale: 0.72, y: 120, rotate: -4, opacity: 0 },
+        { scale: 1, y: 0, rotate: 0, opacity: 1, duration: 0.62, ease: "back.out(1.6)" },
+        0.06,
+      );
+      tl.fromTo(
+        "#s1-top-sticker",
+        { y: -90, scale: 0.5, rotate: -14, opacity: 0 },
+        { y: 0, scale: 1, rotate: -4, opacity: 1, duration: 0.55, ease: "back.out(1.8)" },
+        0.32,
+      );
+      tl.fromTo(
+        ["#s1-l1", "#s1-l2", "#s1-l3"],
+        { y: 58, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.45, stagger: 0.13, ease: "power4.out" },
+        0.42,
+      );
+      tl.fromTo(
+        "#s1-bottom-sticker",
+        { scale: 0.4, y: 90, rotate: 12, opacity: 0 },
+        { scale: 1, y: 0, rotate: 3, opacity: 1, duration: 0.58, ease: "back.out(2)" },
+        1.15,
+      );
+      tl.to("#s1-bottom-sticker", { scale: 1.07, duration: 0.34, repeat: 4, yoyo: true, ease: "sine.inOut" }, 1.95);
+      tl.fromTo("#s1-star-a", { scale: 0.7, rotate: 0 }, { scale: 1.15, rotate: 180, duration: 4.4, ease: "none" }, 0);
+      tl.fromTo("#s1-star-b", { scale: 1.1, rotate: 0 }, { scale: 0.8, rotate: -180, duration: 4.4, ease: "none" }, 0);
+      // Punchy exit scale-up wipe
+      tl.to("#s1-card", { scale: 1.08, y: -40, opacity: 0, duration: 0.24, ease: "power2.in" }, 4.24);
+
+      // ================= SCENE 2 (4.5s - 9.5s) =================
+      tl.fromTo(
+        "#s2-card-a",
+        { x: -560, rotate: -6, opacity: 0 },
+        { x: 0, rotate: 0, opacity: 1, duration: 0.62, ease: "back.out(1.3)" },
+        4.58,
+      );
+      tl.fromTo(
+        "#s2-card-b",
+        { x: 560, rotate: 6, opacity: 0 },
+        { x: 0, rotate: 0, opacity: 1, duration: 0.62, ease: "back.out(1.3)" },
+        4.76,
+      );
+      tl.fromTo(
+        "#s2-vs",
+        { xPercent: -50, yPercent: -50, scale: 0, rotate: -24, opacity: 0 },
+        { xPercent: -50, yPercent: -50, scale: 1, rotate: -4, opacity: 1, duration: 0.54, ease: "back.out(2)" },
+        5.18,
+      );
+      tl.fromTo(
+        "#s2-headline",
+        { y: 76, scale: 0.88, opacity: 0 },
+        { y: 0, scale: 1, opacity: 1, duration: 0.58, ease: "power4.out" },
+        5.56,
+      );
+      tl.fromTo(
+        ["#s2-p1", "#s2-p2", "#s2-p3"],
+        { y: 48, scale: 0.72, opacity: 0 },
+        { y: 0, scale: 1, opacity: 1, duration: 0.44, stagger: 0.13, ease: "back.out(1.7)" },
+        6.08,
+      );
+
+      // ================= SCENE 3 (9.5s - 15.5s) =================
+      tl.fromTo(
+        ["#s3-badge", "#s3-title"],
+        { y: -46, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.48, stagger: 0.11, ease: "power3.out" },
+        9.56,
+      );
+      tl.fromTo(
+        "#s3-strip",
+        { rotateY: -22, rotateZ: -4, y: 130, scale: 0.86, opacity: 0 },
+        { rotateY: 0, rotateZ: 0, y: 0, scale: 1, opacity: 1, duration: 0.72, ease: "power4.out" },
+        9.7,
+      );
+      // Partner A 4 left poses + shutter flashes
+      tl.fromTo("#s3-cd0", { scale: 1.35, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.16 }, 10.02);
+      tl.to("#s3-cd0", { opacity: 0, duration: 0.08 }, 10.54);
+      tl.to("#s3-fl0", { opacity: 0.95, duration: 0.08 }, 10.6);
+      tl.to("#s3-fl0", { opacity: 0, duration: 0.2 }, 10.68);
+      tl.to("#s3-l0", { opacity: 1, duration: 0.12 }, 10.64);
+      tl.to("#s3-l1", { opacity: 1, duration: 0.16 }, 10.95);
+      tl.to("#s3-fl1", { opacity: 0.85, duration: 0.07 }, 10.95);
+      tl.to("#s3-fl1", { opacity: 0, duration: 0.18 }, 11.02);
+      tl.to("#s3-l2", { opacity: 1, duration: 0.16 }, 11.26);
+      tl.to("#s3-l3", { opacity: 1, duration: 0.16 }, 11.55);
+
+      // Floating 24h Share Link zips in and holds >= 1.8s for crisp readability
+      tl.fromTo(
+        "#s3-link-chip",
+        { xPercent: -50, yPercent: -50, x: -560, rotate: -8, opacity: 0 },
+        { xPercent: -50, yPercent: -50, x: 0, rotate: -2, opacity: 1, duration: 0.42, ease: "back.out(1.4)" },
+        11.72,
+      );
+      tl.to(
+        "#s3-link-chip",
+        { xPercent: -50, yPercent: -50, x: 580, rotate: 6, opacity: 0, duration: 0.35, ease: "power2.in" },
+        13.55,
+      );
+
+      // Partner B completes right half seamlessly across 0px seam
+      tl.to("#s3-r0", { opacity: 1, duration: 0.16 }, 13.78);
+      tl.to("#s3-fl0", { opacity: 0.9, duration: 0.07 }, 13.78);
+      tl.to("#s3-fl0", { opacity: 0, duration: 0.18 }, 13.85);
+      tl.to("#s3-r1", { opacity: 1, duration: 0.16 }, 14.08);
+      tl.to("#s3-r2", { opacity: 1, duration: 0.16 }, 14.36);
+      tl.to("#s3-r3", { opacity: 1, duration: 0.16 }, 14.64);
+      tl.to("#s3-fl3", { opacity: 0.85, duration: 0.07 }, 14.64);
+      tl.to("#s3-fl3", { opacity: 0, duration: 0.2 }, 14.71);
+      tl.to("#s3-strip", { scale: 1.04, duration: 0.34, ease: "back.out(1.8)" }, 14.84);
+
+      // ================= SCENE 4 (15.5s - 21.5s): 3 CUTE VEHICLES =================
+      tl.fromTo(
+        ["#s4-badge", "#s4-title", "#s4-map-card", "#s4-lyric"],
+        { y: 56, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.52, stagger: 0.09, ease: "power3.out" },
+        15.56,
+      );
+
+      // 4A: Airplane (15.5 -> 17.5) — Bezier-locked GPU transform + drawing flight arc
+      tl.set("#s4-plane-panel", { opacity: 1 }, 15.5);
+      tl.fromTo(
+        "#s4-plane-arc",
+        { attr: { "stroke-dashoffset": 720 } },
+        { attr: { "stroke-dashoffset": 0 }, duration: 1.82, ease: "none" },
+        15.62,
+      );
+      tl.set("#s4-plane-actor", { xPercent: -50, yPercent: -50, x: 220, y: 520, rotate: -52 }, 15.5);
+      tl.to(
+        "#s4-plane-actor",
+        {
+          keyframes: [
+            { xPercent: -50, yPercent: -50, x: 342, y: 372, rotate: -43, duration: 0.455, ease: "none" },
+            { xPercent: -50, yPercent: -50, x: 470, y: 268, rotate: -31, duration: 0.455, ease: "none" },
+            { xPercent: -50, yPercent: -50, x: 602, y: 211, rotate: -14, duration: 0.455, ease: "none" },
+            { xPercent: -50, yPercent: -50, x: 740, y: 200, rotate: 4, duration: 0.455, ease: "none" },
+          ],
+        },
+        15.62,
+      );
+      tl.fromTo("#s4-plane-bubble", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.34, ease: "back.out(2)" }, 15.96);
+      tl.to("#s4-plane-panel", { opacity: 0, duration: 0.16 }, 17.38);
+
+      // 4B: Cute Lovestruck Car (17.5 -> 19.5) — Bezier-locked road arc + inner bobbing
+      tl.to("#s4-car-panel", { opacity: 1, duration: 0.18 }, 17.44);
+      tl.set("#s4-car-actor", { xPercent: -50, yPercent: -50, x: 195, y: 396, rotate: -22 }, 17.44);
+      tl.to(
+        "#s4-car-actor",
+        {
+          keyframes: [
+            { xPercent: -50, yPercent: -50, x: 330, y: 344, rotate: -11, duration: 0.455, ease: "none" },
+            { xPercent: -50, yPercent: -50, x: 470, y: 326, rotate: 0, duration: 0.455, ease: "none" },
+            { xPercent: -50, yPercent: -50, x: 615, y: 342, rotate: 11, duration: 0.455, ease: "none" },
+            { xPercent: -50, yPercent: -50, x: 750, y: 384, rotate: 20, duration: 0.455, ease: "none" },
+          ],
+        },
+        17.54,
+      );
+      tl.fromTo("#s4-car-bob", { y: 0 }, { y: -14, duration: 0.16, repeat: 10, yoyo: true, ease: "sine.inOut" }, 17.54);
+      tl.fromTo("#s4-car-bubble", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.34, ease: "back.out(2)" }, 17.84);
+      tl.to("#s4-car-panel", { opacity: 0, duration: 0.16 }, 19.38);
+
+      // 4C: Cute Vespa Scooter (19.5 -> 21.5) — Bezier-locked road arc + inner bobbing
+      tl.to("#s4-scooter-panel", { opacity: 1, duration: 0.18 }, 19.44);
+      tl.set("#s4-scooter-actor", { xPercent: -50, yPercent: -50, x: 220, y: 402, rotate: -22 }, 19.44);
+      tl.to(
+        "#s4-scooter-actor",
+        {
+          keyframes: [
+            { xPercent: -50, yPercent: -50, x: 342, y: 348, rotate: -12, duration: 0.445, ease: "none" },
+            { xPercent: -50, yPercent: -50, x: 472, y: 327, rotate: -2, duration: 0.445, ease: "none" },
+            { xPercent: -50, yPercent: -50, x: 605, y: 342, rotate: 9, duration: 0.445, ease: "none" },
+            { xPercent: -50, yPercent: -50, x: 730, y: 380, rotate: 18, duration: 0.445, ease: "none" },
+          ],
+        },
+        19.54,
+      );
+      tl.fromTo("#s4-scooter-bob", { y: 0 }, { y: -15, duration: 0.14, repeat: 11, yoyo: true, ease: "sine.inOut" }, 19.54);
+      tl.fromTo("#s4-scooter-bubble", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.34, ease: "back.out(2)" }, 19.84);
+
+      // Equalizer bounce during Scene 4
+      tl.to(".eq-1", { scaleY: 1.8, duration: 0.22, repeat: 24, yoyo: true, ease: "sine.inOut" }, 15.6);
+      tl.to(".eq-2", { scaleY: 0.45, duration: 0.19, repeat: 26, yoyo: true, ease: "sine.inOut" }, 15.6);
+      tl.to(".eq-3", { scaleY: 1.9, duration: 0.24, repeat: 22, yoyo: true, ease: "sine.inOut" }, 15.6);
+      tl.to(".eq-4", { scaleY: 0.6, duration: 0.21, repeat: 24, yoyo: true, ease: "sine.inOut" }, 15.6);
+
+      // ================= SCENE 5 (21.5s - 26.0s): PRINTER + 3 RATIOS =================
+      tl.fromTo(
+        "#s5-printer",
+        { y: -130, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.48, ease: "back.out(1.4)" },
+        21.55,
+      );
+      tl.fromTo(
+        "#s5-strip",
+        { y: -620 },
+        { y: 0, duration: 1.55, ease: "power3.out" },
+        21.82,
+      );
+      tl.fromTo(
+        "#s5-headline",
+        { y: 40, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.46, ease: "power3.out" },
+        22.45,
+      );
+      tl.fromTo(
+        ["#s5-r1", "#s5-r2", "#s5-r3"],
+        { y: 66, scale: 0.72, opacity: 0 },
+        { y: 0, scale: 1, opacity: 1, duration: 0.48, stagger: 0.13, ease: "back.out(1.8)" },
+        22.85,
+      );
+      tl.fromTo(
+        "#s5-trust",
+        { y: 36, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.42, ease: "power2.out" },
+        23.45,
+      );
+
+      // ================= SCENE 6 (26.0s - 30.0s): LUXURY BRAND CTA =================
+      tl.fromTo(
+        "#s6-star",
+        { scale: 0, rotate: -180, opacity: 0 },
+        { scale: 1, rotate: 0, opacity: 1, duration: 0.65, ease: "back.out(1.7)" },
+        26.08,
+      );
+      tl.to("#s6-star", { rotate: 360, duration: 3.15, ease: "none" }, 26.8);
+      tl.fromTo(
+        ["#s6-b1", "#s6-b2"],
+        { y: 88, scale: 0.85, opacity: 0 },
+        { y: 0, scale: 1, opacity: 1, duration: 0.62, stagger: 0.13, ease: "power4.out" },
+        26.26,
+      );
+      tl.fromTo(
+        "#s6-sub",
+        { y: 28, opacity: 0 },
+        { y: 0, opacity: 0.96, duration: 0.44, ease: "power2.out" },
+        26.82,
+      );
+      tl.fromTo(
+        "#s6-cta",
+        { scale: 0.65, y: 40, opacity: 0 },
+        { scale: 1, y: 0, opacity: 1, duration: 0.54, ease: "back.out(1.9)" },
+        27.12,
+      );
+      tl.to("#s6-cta", { scale: 1.06, duration: 0.38, repeat: 4, yoyo: true, ease: "sine.inOut" }, 27.76);
+      tl.fromTo(
+        "#s6-credit",
+        { y: 24, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.42, ease: "power2.out" },
+        27.52,
+      );
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
