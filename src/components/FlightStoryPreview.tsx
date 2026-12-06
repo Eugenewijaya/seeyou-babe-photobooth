@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RealMusicTrack } from "@/app/api/music/search/route";
-import type { StripPaperTheme } from "@/config/brand";
+import type { StripPaperTheme, StripStampId } from "@/config/brand";
 import type { TrackManifest } from "@/config/tracks";
 import { MusicSearchPicker } from "@/components/MusicSearchPicker";
 import {
@@ -25,6 +25,9 @@ interface FlightStoryPreviewProps {
   leftUrls: readonly string[];
   rightUrls: readonly string[];
   stripTheme: StripPaperTheme;
+  stampId?: StripStampId;
+  coupleNames?: string;
+  loveNote?: string;
   track: TrackManifest;
   initialRealTrack?: RealMusicTrack | null;
   cityA?: string;
@@ -45,6 +48,9 @@ export function FlightStoryPreview({
   leftUrls,
   rightUrls,
   stripTheme,
+  stampId = "postmark",
+  coupleNames,
+  loveNote,
   track,
   initialRealTrack = null,
   cityA,
@@ -76,6 +82,12 @@ export function FlightStoryPreview({
   const [exporting, setExporting] = useState(false);
   const [exportPct, setExportPct] = useState(0);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialRealTrack && !realTrack) {
+      setRealTrack(initialRealTrack);
+    }
+  }, [initialRealTrack, realTrack]);
 
   const spec = VIDEO_FORMAT_SPECS[format];
 
@@ -110,6 +122,9 @@ export function FlightStoryPreview({
       leftUrls,
       rightUrls,
       stripTheme,
+      stampId,
+      coupleNames,
+      loveNote,
       track,
       format,
       vehicle,
@@ -140,6 +155,9 @@ export function FlightStoryPreview({
     leftUrls,
     rightUrls,
     stripTheme,
+    stampId,
+    coupleNames,
+    loveNote,
     track,
     realTrack,
     format,
@@ -152,18 +170,21 @@ export function FlightStoryPreview({
     startLoop,
   ]);
 
-  const handleExportVideo = async () => {
+  const handleExportVideo = async (preferShare = false) => {
     if (exporting) return;
     setExporting(true);
     setExportPct(0);
     setExportStatus("Menyiapkan peta nyata & audio studio...");
     try {
-      const prefix = `seeyou-babe-${boothId ?? "story"}`;
+      const prefix = `seeyou-babe-${boothId ?? "recap"}`;
       const result = await exportAnimatedStoryVideo(
         {
           leftUrls,
           rightUrls,
           stripTheme,
+          stampId,
+          coupleNames,
+          loveNote,
           track,
           format,
           vehicle,
@@ -182,8 +203,11 @@ export function FlightStoryPreview({
           setExportPct(pct);
           setExportStatus(`Merender video (${pct}%)...`);
         },
+        preferShare,
       );
-      setExportStatus(`Tersimpan: ${result.filename}`);
+      setExportStatus(
+        result.delivery === "shared" ? "Berhasil dibagikan." : `Tersimpan: ${result.filename}`,
+      );
     } catch (err) {
       setExportStatus(err instanceof Error ? err.message : "Gagal mengekspor video.");
     } finally {
@@ -234,14 +258,21 @@ export function FlightStoryPreview({
         />
         {!ready && (
           <div className="story-preview-loading">
-            <span>Memuat ubin peta nyata...</span>
+            <span>Memuat peta perjalanan nyata...</span>
           </div>
         )}
       </div>
 
       <div className="story-audio-row">
         <span className="story-audio-meta">
-          Lagu: <strong>{customAudioFile ? customAudioFile.name : realTrack ? `${realTrack.title} — ${realTrack.artist}` : track.title}</strong>
+          Lagu:{" "}
+          <strong>
+            {customAudioFile
+              ? customAudioFile.name
+              : realTrack
+                ? `${realTrack.title} — ${realTrack.artist}`
+                : track.title}
+          </strong>
         </span>
         <div className="story-audio-actions">
           <button
@@ -285,16 +316,34 @@ export function FlightStoryPreview({
       <div className="story-preview-actions">
         <button
           type="button"
-          className="pill-btn pill-btn-primary pill-btn-mobile-full"
-          onClick={() => void handleExportVideo()}
+          className="journal-cta-btn"
+          onClick={() => void handleExportVideo(false)}
           disabled={exporting || !ready}
           data-testid="btn-export-story-video"
         >
-          {exporting ? `Merender (${exportPct}%)...` : `Ekspor Video (${spec.shortLabel})`}
+          <span>
+            {exporting ? `Merender (${exportPct}%)...` : `Unduh Video (${spec.shortLabel})`}
+          </span>
+          <span className="cta-arrow" aria-hidden="true">
+            →
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="pill-btn pill-btn-secondary pill-btn-mobile-full"
+          onClick={() => void handleExportVideo(true)}
+          disabled={exporting || !ready}
+        >
+          Bagikan ke IG Story / WhatsApp
         </button>
       </div>
 
-      {exportStatus && <p className="field-hint" style={{ textAlign: "center" }}>{exportStatus}</p>}
+      {exportStatus && (
+        <p className="field-hint" style={{ textAlign: "center" }}>
+          {exportStatus}
+        </p>
+      )}
     </div>
   );
 }

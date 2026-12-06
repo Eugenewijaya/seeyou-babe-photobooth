@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RealMusicTrack } from "@/app/api/music/search/route";
-import { BRAND, STRIP_THEMES, type StripPaperTheme } from "@/config/brand";
+import {
+  BRAND,
+  STRIP_STAMPS,
+  type StripPaperTheme,
+  type StripStampId,
+  VISIBLE_STRIP_THEMES,
+} from "@/config/brand";
 import { type CameraFilterId, DEFAULT_FILTER_ID } from "@/config/filters";
 import { DEFAULT_TRACK_ID, getTrackById } from "@/config/tracks";
 import { CameraFilterBar } from "@/components/CameraFilterBar";
@@ -46,8 +52,11 @@ type ScreenPhase =
   | "SHARE_READY"
   | "PARTNER_B_INTRO"
   | "CAPTURE_B"
+  | "PARTNER_B_REVIEW"
   | "PRINTING"
   | "FINAL_RESULT";
+
+type CaptureTimerMode = "3s" | "5s" | "manual";
 
 interface PhotoboothAppProps {
   initialBoothId?: string | null;
@@ -86,30 +95,34 @@ function isStreamAlive(stream: MediaStream | null): boolean {
   return tracks.length > 0 && tracks.some((t) => t.readyState === "live" && t.enabled);
 }
 
-async function waitForVideoFrames(video: HTMLVideoElement | null, timeoutMs = 2400): Promise<boolean> {
-  if (!video) return false;
-  if (video.readyState >= 2 && video.videoWidth > 0) return true;
-  return await new Promise<boolean>((resolve) => {
-    let settled = false;
-    const finish = (ok: boolean) => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timer);
-      video.removeEventListener("loadeddata", onReady);
-      video.removeEventListener("canplay", onReady);
-      resolve(ok);
-    };
-    const onReady = () => {
-      if (video.videoWidth > 0) finish(true);
-    };
-    const timer = window.setTimeout(
-      () => finish(video.readyState >= 2 && video.videoWidth > 0),
-      timeoutMs,
-    );
-    video.addEventListener("loadeddata", onReady);
-    video.addEventListener("canplay", onReady);
-    void video.play().catch(() => undefined);
-  });
+function formatRemainingCountdown(isoExpiry?: string): string | null {
+  if (!isoExpiry) return null;
+  const diffMs = new Date(isoExpiry).getTime() - Date.now();
+  if (!Number.isFinite(diffMs) || diffMs <= 0) return "Segera berakhir";
+  const totalMin = Math.floor(diffMs / 60_000);
+  const hrs = Math.floor(totalMin / 60);
+  const mins = totalMin % 60;
+  if (hrs >= 1) return `Tersisa ${hrs}j ${mins}m`;
+  return `Tersisa ${Math.max(1, mins)}m`;
+}
+
+async function waitForVisibleVideoReady(
+  getVideo: () => HTMLVideoElement | null,
+  timeoutMs = 2600,
+): Promise<boolean> {
+  const deadline = performance.now() + timeoutMs;
+  while (performance.now() < deadline) {
+    const v = getVideo();
+    if (v && v.readyState >= 2 && v.videoWidth > 0 && v.videoHeight > 0) {
+      return true;
+    }
+    if (v && v.srcObject && v.paused) {
+      void v.play().catch(() => undefined);
+    }
+    await new Promise((r) => window.setTimeout(r, 90));
+  }
+  const finalV = getVideo();
+  return Boolean(finalV && finalV.readyState >= 2 && finalV.videoWidth > 0);
 }
 
 export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
@@ -117,39 +130,22 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
   const [boothError, setBoothError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Customization, camera filter, real track & city-level GPS/manual location state
+  // Customization: film filter, thematic frame, stamp, couple names, short note, real song
   const [trackId, setTrackId] = useState<string>(DEFAULT_TRACK_ID);
   const [selectedRealTrack, setSelectedRealTrackState] = useState<RealMusicTrack | null>(null);
-
-  const setSelectedRealTrack = useCallback((track: RealMusicTrack | null) => {
-    setSelectedRealTrackState(track);
-    try {
-      if (track) {
-        window.localStorage.setItem("seeyou_babe_real_track", JSON.stringify(track));
-      } else {
-        window.localStorage.removeItem("seeyou_babe_real_track");
-      }
-    } catch {
-      // Ignore storage restrictions
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("seeyou_babe_real_track");
-      if (saved) {
-        const parsed = JSON.parse(saved) as RealMusicTrack;
-        if (parsed && typeof parsed.id === "string" && typeof parsed.title === "string") {
-          setSelectedRealTrackState(parsed);
-        }
-      }
-    } catch {
-      // Ignore parse/storage issues
-    }
-  }, []);
-
   const [stripTheme, setStripTheme] = useState<StripPaperTheme>("rosy-paper");
+  const [stampId, setStampId] = useState<StripStampId>("postmark");
+  const [coupleNames, setCoupleNames] = useState<string>("");
+  const [loveNote, setLoveNote] = useState<string>("");
   const [filterId, setFilterId] = useState<CameraFilterId>(DEFAULT_FILTER_ID);
+
+  // Timer & Soft Screen Flash (Ring Light) controls
+  const [timerMode, setTimerMode] = useState<CaptureTimerMode>("3s");
+  const [screenFlashOn, setScreenFlashOn] = useState<boolean>(false);
+  const [ringLightActive, setRingLightActive] = useState<boolean>(false);
+  const [manualCaptureWho, setManualCaptureWho] = useState<"A" | "B" | null>(null);
+  const [manualSingleRow, setManualSingleRow] = useState<0 | 1 | 2 | 3 | null>(null);
+
   const [locA, setLocA] = useState<SelectedLocation>({
     city: "Jakarta",
     point: { lat: -6.21, lng: 106.85 },
@@ -163,8 +159,9 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
   const [showCustomize, setShowCustomize] = useState<boolean>(false);
   const [muted, setMuted] = useState<boolean>(false);
   const [finalViewTab, setFinalViewTab] = useState<"strip" | "story-video">("story-video");
+  const [ttlLabel, setTtlLabel] = useState<string | null>(null);
 
-  // Browser & resilient camera state (with Black-Screen Watchdog & Device Switcher)
+  // Browser & resilient camera state (visible hardware <video> — zero hidden-decoder blackouts!)
   const [envCheck, setEnvCheck] = useState<BrowserEnvironmentCheck>({
     isInAppWebView: false,
     inAppHost: null,
@@ -208,7 +205,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const [deletingBooth, setDeletingBooth] = useState<boolean>(false);
 
-  // Single persistent master <video> ref — NEVER unmounts across pose rows or phase switches!
+  // Refs synced to visible <video> inside Photostrip
   const liveVideoRef = useRef<HTMLVideoElement | null>(null);
   const virtualCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeTimersRef = useRef<number[]>([]);
@@ -217,6 +214,8 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
   const blackTicksRef = useRef<number>(0);
   const filterIdRef = useRef<CameraFilterId>(filterId);
   const facingModeRef = useRef<"user" | "environment">(facingMode);
+  const useVirtualStudioRef = useRef<boolean>(useVirtualStudio);
+  const screenFlashRef = useRef<boolean>(screenFlashOn);
 
   useEffect(() => {
     filterIdRef.current = filterId;
@@ -225,6 +224,77 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
   useEffect(() => {
     facingModeRef.current = facingMode;
   }, [facingMode]);
+
+  useEffect(() => {
+    useVirtualStudioRef.current = useVirtualStudio;
+  }, [useVirtualStudio]);
+
+  useEffect(() => {
+    screenFlashRef.current = screenFlashOn;
+  }, [screenFlashOn]);
+
+  // Persist chosen real Deezer song & couple meta locally so Partner A -> Partner B -> Final Result keeps them
+  const setSelectedRealTrack = useCallback((track: RealMusicTrack | null) => {
+    setSelectedRealTrackState(track);
+    try {
+      if (track) {
+        window.localStorage.setItem("seeyou_babe_real_track", JSON.stringify(track));
+      } else {
+        window.localStorage.removeItem("seeyou_babe_real_track");
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const savedTrack = window.localStorage.getItem("seeyou_babe_real_track");
+      if (savedTrack) {
+        const parsed = JSON.parse(savedTrack) as RealMusicTrack;
+        if (parsed && typeof parsed.id === "string" && typeof parsed.title === "string") {
+          setSelectedRealTrackState(parsed);
+        }
+      }
+      const savedMeta = window.localStorage.getItem("seeyou_babe_couple_meta");
+      if (savedMeta) {
+        const meta = JSON.parse(savedMeta) as {
+          coupleNames?: string;
+          loveNote?: string;
+          stampId?: StripStampId;
+        };
+        if (meta.coupleNames) setCoupleNames(meta.coupleNames);
+        if (meta.loveNote) setLoveNote(meta.loveNote);
+        if (meta.stampId) setStampId(meta.stampId);
+      }
+    } catch {
+      // Ignore parse/storage issues
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "seeyou_babe_couple_meta",
+        JSON.stringify({ coupleNames, loveNote, stampId }),
+      );
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [coupleNames, loveNote, stampId]);
+
+  // Live 24-hour invite countdown ticker
+  useEffect(() => {
+    const exp = booth?.expiresAt;
+    if (!exp || (phase !== "SHARE_READY" && phase !== "PARTNER_B_INTRO")) {
+      setTtlLabel(null);
+      return;
+    }
+    const update = () => setTtlLabel(formatRemainingCountdown(exp));
+    update();
+    const id = window.setInterval(update, 30_000);
+    return () => window.clearInterval(id);
+  }, [booth?.expiresAt, phase]);
 
   const activeTrack = useMemo(() => getTrackById(trackId), [trackId]);
 
@@ -235,6 +305,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
       cancelAnimationFrame(progressRafRef.current);
       progressRafRef.current = null;
     }
+    setRingLightActive(false);
   }, []);
 
   const stopCamera = useCallback(() => {
@@ -271,9 +342,16 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
     }
   }, []);
 
+  const handleCameraLiveReady = useCallback(() => {
+    blackTicksRef.current = 0;
+    setCameraReady(true);
+    setCameraHealth("live");
+    setShowCameraFix(false);
+  }, []);
+
   /**
-   * 3-tier resilient getUserMedia requester with persistent master video attachment,
-   * device switcher support, and automatic Indonesian error classification!
+   * Bulletproof 3-tier getUserMedia requester paired with the visible hardware <video>
+   * inside Photostrip — guarantees Partner A & Partner B NEVER hit hidden-decoder black frames.
    */
   const ensureCameraReady = useCallback(
     async (opts?: {
@@ -285,16 +363,20 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
       const targetFacing = opts?.facingMode ?? facingModeRef.current;
       const targetDevice = opts?.deviceId;
 
+      // Respect explicit Sample Mode choice unless user explicitly clicked Reset Camera
+      if (!forceReset && !targetDevice && useVirtualStudioRef.current) {
+        return { virtual: true, ok: true };
+      }
+
       if (!forceReset && !targetDevice && isStreamAlive(cameraStreamRef.current)) {
         const video = liveVideoRef.current;
         if (video && video.srcObject !== cameraStreamRef.current) {
           video.srcObject = cameraStreamRef.current;
           void video.play().catch(() => undefined);
         }
-        const gotFrame = await waitForVideoFrames(video, 1200);
+        const gotFrame = await waitForVisibleVideoReady(() => liveVideoRef.current, 1500);
         if (gotFrame) {
-          setCameraReady(true);
-          setCameraHealth("live");
+          handleCameraLiveReady();
           setUseVirtualStudio(false);
           return { virtual: false, ok: true };
         }
@@ -313,7 +395,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
       ) {
         setUseVirtualStudio(true);
         setCameraHealth("virtual_studio");
-        setCameraErrDetail("Browser tidak menyediakan API kamera — mode Studio Preview diaktifkan.");
+        setCameraErrDetail("Browser tidak menyediakan API kamera — Mode Contoh diaktifkan.");
         return { virtual: true, ok: true };
       }
 
@@ -322,7 +404,6 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
       setCameraErrDetail(null);
       blackTicksRef.current = 0;
 
-      // 3-tier constraint ladder to prevent OverconstrainedError / blank black mobile streams
       const ladders: MediaStreamConstraints[] = targetDevice
         ? [
             { video: { deviceId: { exact: targetDevice }, width: { ideal: 720 }, height: { ideal: 720 } }, audio: false },
@@ -344,7 +425,6 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
           if (stream && isStreamAlive(stream)) break;
         } catch (err) {
           lastError = err;
-          // Don't retry fallback ladder if user explicitly denied permission
           const name = err instanceof DOMException ? err.name : "";
           if (name === "NotAllowedError" || name === "PermissionDeniedError") {
             break;
@@ -363,18 +443,17 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
         }
         if (errName === "NotReadableError" || errName === "TrackStartError") {
           setCameraHealth("device_busy");
-          setCameraErrDetail("Kamera sedang dipakai tab/aplikasi lain.");
+          setCameraErrDetail("Kamera sedang dipakai tab atau aplikasi lain.");
           setUseVirtualStudio(false);
           setShowCameraFix(true);
           return { virtual: false, ok: false };
         }
-        // Headless/no-webcam environment: fall back cleanly to Studio Preview!
         setUseVirtualStudio(true);
         setCameraHealth("virtual_studio");
         setCameraErrDetail(
           errName === "NotFoundError"
-            ? "Tidak ada webcam terdeteksi — menggunakan Studio Preview."
-            : "Kamera belum aktif — kamu bisa pakai Studio Preview, Reset Kamera, atau Upload Galeri.",
+            ? "Tidak ada kamera terdeteksi — menampilkan potret Mode Contoh."
+            : "Kamera belum aktif — kamu bisa coba Mulai Ulang Kamera, Unggah Galeri, atau Mode Contoh.",
         );
         return { virtual: true, ok: true };
       }
@@ -384,40 +463,32 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
       setUseVirtualStudio(false);
       setFacingMode(targetFacing);
 
+      // Attach immediately if visible <video> is already mounted (and Photostrip's useEffect also binds on render!)
       const video = liveVideoRef.current;
       if (video) {
         video.muted = true;
         video.playsInline = true;
-        video.setAttribute("playsinline", "true");
-        video.setAttribute("webkit-playsinline", "true");
         video.srcObject = stream;
-        try {
-          await video.play();
-        } catch {
-          // Will retry on loadedmetadata/canplay
-        }
+        void video.play().catch(() => undefined);
       }
 
       void refreshVideoDevices();
-      const gotFrames = await waitForVideoFrames(video, 2200);
+      const gotFrames = await waitForVisibleVideoReady(() => liveVideoRef.current, 2600);
       if (gotFrames) {
-        setCameraReady(true);
-        setCameraHealth("live");
-        setShowCameraFix(false);
+        handleCameraLiveReady();
         return { virtual: false, ok: true };
       }
 
-      // Stream opened but hasn't delivered pixels yet -> trigger friendly Black-Screen Fix helper!
       setCameraReady(false);
       setCameraHealth("black_frame");
-      setCameraErrDetail("Stream kamera terbuka tapi frame masih hitam. Coba Reset atau Ganti Kamera.");
+      setCameraErrDetail("Stream kamera terbuka namun belum menampilkan gambar. Ketuk Mulai Ulang Kamera atau Ganti Lensa.");
       setShowCameraFix(true);
       return { virtual: false, ok: false };
     },
-    [refreshVideoDevices],
+    [handleCameraLiveReady, refreshVideoDevices],
   );
 
-  // Real-time Black-Screen Watchdog while camera is active on interactive phases
+  // Real-time Black-Screen Watchdog while visible camera is active
   useEffect(() => {
     const needsCamera =
       phase === "LANDING" ||
@@ -430,6 +501,10 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
     const timer = window.setInterval(() => {
       const video = liveVideoRef.current;
       if (!video) return;
+
+      if (video.srcObject !== cameraStream && isStreamAlive(cameraStream)) {
+        video.srcObject = cameraStream;
+      }
 
       if (video.paused && isStreamAlive(cameraStreamRef.current)) {
         void video.play().catch(() => undefined);
@@ -452,7 +527,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
           setShowCameraFix(true);
         }
       }
-    }, 1200);
+    }, 1300);
 
     return () => window.clearInterval(timer);
   }, [phase, useVirtualStudio, cameraStream]);
@@ -515,7 +590,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
 
         if (!res.ok) {
           setBoothError(
-            data.error ?? "Link photobooth ini tidak ditemukan atau sudah kedaluwarsa.",
+            data.error ?? "Tautan photobooth ini tidak ditemukan atau sudah berakhir.",
           );
           setPhase("BOOTH_ERROR");
           return;
@@ -559,7 +634,11 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
           activeTimersRef.current.push(t);
         } else {
           setPhase("PARTNER_B_INTRO");
-          void ensureCameraReady();
+          // Slight 120ms defer lets the visible <video> inside Photostrip mount cleanly before attaching stream!
+          const camTimer = window.setTimeout(() => {
+            if (!cancelled) void ensureCameraReady();
+          }, 120);
+          activeTimersRef.current.push(camTimer);
         }
       } catch (err) {
         if (!cancelled) {
@@ -604,7 +683,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
     (isVirtual: boolean, targetLuminance?: number): CapturedHalfFrame => {
       const source = isVirtual ? virtualCanvasRef.current : liveVideoRef.current;
       if (!source) {
-        throw new Error("Preview kamera belum siap — coba klik Reset Kamera.");
+        throw new Error("Kamera belum siap — ketuk Mulai Ulang Kamera.");
       }
       return captureHalfFrameFromSource(source, {
         mirror: !isVirtual && facingModeRef.current === "user",
@@ -631,20 +710,17 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
             method: "PATCH",
             headers: {
               "Content-Type": "application/json",
-              "x-owner-secret": ownerSecret,
+              "x-booth-owner-secret": ownerSecret,
             },
             body: JSON.stringify({
               cityA: cityName,
               latA,
               lngA,
-              frames: frames.map((f) => ({
-                dataUrl: f.dataUrl,
-                avgLuminance: f.avgLuminance,
-              })),
+              frames: frames.map((f) => ({ dataUrl: f.dataUrl, avgLuminance: f.avgLuminance })),
             }),
           });
           const data = await safeParseApiJson<{ booth: PublicBoothView; error?: string }>(res);
-          if (!res.ok) throw new Error(data.error ?? "Gagal memperbarui fotomu");
+          if (!res.ok) throw new Error(data.error ?? "Gagal memperbarui pose");
           setBooth(data.booth);
           setPhase("SHARE_READY");
           return;
@@ -659,30 +735,29 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
             cityA: cityName,
             latA,
             lngA,
-            frames: frames.map((f) => ({
-              dataUrl: f.dataUrl,
-              avgLuminance: f.avgLuminance,
-            })),
+            frames: frames.map((f) => ({ dataUrl: f.dataUrl, avgLuminance: f.avgLuminance })),
           }),
         });
         const data = await safeParseApiJson<{
-          id: string;
-          ownerSecret: string;
           booth: PublicBoothView;
+          ownerSecret: string;
           error?: string;
         }>(res);
-        if (!res.ok) throw new Error(data.error ?? "Gagal membuat link photobooth");
+        if (!res.ok) throw new Error(data.error ?? "Gagal menyimpan sesi photobooth");
 
         setBooth(data.booth);
         setOwnerSecret(data.ownerSecret);
         try {
-          window.sessionStorage.setItem(`${OWNER_SECRET_PREFIX}${data.id}`, data.ownerSecret);
+          window.sessionStorage.setItem(
+            `${OWNER_SECRET_PREFIX}${data.booth.id}`,
+            data.ownerSecret,
+          );
         } catch {
           // Ignore storage restrictions
         }
         setPhase("SHARE_READY");
       } catch (err) {
-        setActionError(err instanceof Error ? err.message : "Gagal menyimpan bagian fotomu");
+        setActionError(err instanceof Error ? err.message : "Gagal menyimpan sesi");
         setPhase("LANDING");
       } finally {
         setSavingToServer(false);
@@ -691,7 +766,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
     [locA, ownerSecret, stripTheme, trackId],
   );
 
-  // ---------- Partner B: Atomic Complete (Switches TTL to 7-Day Photo Storage) ----------
+  // ---------- Partner B: Complete Booth (7-Day Completed Photo Storage TTL) ----------
   const completePartnerBOnServer = useCallback(
     async (boothId: string, frames: CapturedHalfFrame[]) => {
       setSavingToServer(true);
@@ -709,26 +784,20 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
             cityB: cityName,
             latB,
             lngB,
-            frames: frames.map((f) => ({
-              dataUrl: f.dataUrl,
-              avgLuminance: f.avgLuminance,
-            })),
+            frames: frames.map((f) => ({ dataUrl: f.dataUrl, avgLuminance: f.avgLuminance })),
           }),
         });
         const data = await safeParseApiJson<{ booth: PublicBoothView; error?: string }>(res);
-        if (!res.ok) throw new Error(data.error ?? "Gagal menyelesaikan strip photobooth");
+        if (!res.ok) throw new Error(data.error ?? "Gagal menyelesaikan sesi couple");
 
         setBooth(data.booth);
         stopCamera();
         setPhase("PRINTING");
         boothAudio.playPrinterDispense();
-
-        scheduleTimeout(() => {
-          setPhase("FINAL_RESULT");
-        }, 1900);
+        scheduleTimeout(() => setPhase("FINAL_RESULT"), 2550);
       } catch (err) {
         setActionError(err instanceof Error ? err.message : "Gagal menyimpan pasangan strip");
-        setPhase("PARTNER_B_INTRO");
+        setPhase("PARTNER_B_REVIEW");
       } finally {
         setSavingToServer(false);
       }
@@ -762,16 +831,81 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
           await persistPartnerAFrames(builtFrames, booth?.id);
         } else if (booth) {
           setCapturedB(builtFrames);
-          await completePartnerBOnServer(booth.id, builtFrames);
+          setPhase("PARTNER_B_REVIEW");
         }
       } catch (err) {
         setActionError(err instanceof Error ? err.message : "Gagal memproses foto dari galeri");
       }
     },
-    [booth, completePartnerBOnServer, persistPartnerAFrames],
+    [booth, persistPartnerAFrames],
   );
 
-  // ---------- Beat-Synced Capture Loop ----------
+  // ---------- Manual Shutter Snap (for "Manual" timer mode) ----------
+  const handleManualSnap = useCallback(() => {
+    if (!manualCaptureWho) return;
+    const who = manualCaptureWho;
+    const row = activeRow;
+    const isVirtual = useVirtualStudioRef.current;
+
+    if (screenFlashRef.current) {
+      setRingLightActive(true);
+    }
+
+    scheduleTimeout(() => {
+      setFlashingRow(row);
+      boothAudio.playShutterClick();
+
+      try {
+        const targetLum = who === "B" ? booth?.partnerAFrames[row]?.avgLuminance : undefined;
+        const snapped = snapCurrentSource(isVirtual, targetLum);
+        const nextList =
+          who === "A" ? [...capturedA] : [...capturedB];
+        nextList[row] = snapped;
+
+        if (who === "A") setCapturedA(nextList);
+        else setCapturedB(nextList);
+
+        scheduleTimeout(() => {
+          setFlashingRow(null);
+          setRingLightActive(false);
+
+          if (manualSingleRow !== null || row === 3) {
+            setManualCaptureWho(null);
+            setManualSingleRow(null);
+            const finalized = nextList.filter((f): f is CapturedHalfFrame => f !== null);
+            if (finalized.length !== 4) {
+              setActionError("Beberapa pose belum terisi. Silakan lengkapi 4 pose.");
+              return;
+            }
+            if (who === "A") {
+              void persistPartnerAFrames(finalized, booth?.id);
+            } else {
+              setPhase("PARTNER_B_REVIEW");
+            }
+          } else {
+            setActiveRow((row + 1) as 0 | 1 | 2 | 3);
+          }
+        }, 280);
+      } catch (err) {
+        setRingLightActive(false);
+        setFlashingRow(null);
+        setActionError(err instanceof Error ? err.message : "Gagal mengambil foto");
+        setShowCameraFix(true);
+      }
+    }, screenFlashRef.current ? 180 : 10);
+  }, [
+    activeRow,
+    booth,
+    capturedA,
+    capturedB,
+    manualCaptureWho,
+    manualSingleRow,
+    persistPartnerAFrames,
+    scheduleTimeout,
+    snapCurrentSource,
+  ]);
+
+  // ---------- Beat-Synced / Flexible Timer Capture Loop ----------
   const runCaptureSequence = useCallback(
     async (who: "A" | "B", singleRowOnly?: 0 | 1 | 2 | 3) => {
       boothAudio.unlock();
@@ -782,30 +916,44 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
       if (!ok && !virtual) {
         setShowCameraFix(true);
         setActionError(
-          "Kamera masih gelap atau belum diizinkan. Gunakan tombol Fix Kamera atau Upload Galeri di bawah ya!",
+          "Kamera masih gelap atau belum diizinkan. Gunakan tombol Bantuan Kamera atau Unggah Galeri di bawah.",
         );
         return;
       }
-
-      const rowsToCapture: readonly (0 | 1 | 2 | 3)[] =
-        singleRowOnly !== undefined ? [singleRowOnly] : [0, 1, 2, 3];
 
       const workingFrames: (CapturedHalfFrame | null)[] =
         who === "A"
           ? singleRowOnly !== undefined
             ? [...capturedA]
             : [null, null, null, null]
-          : [null, null, null, null];
+          : singleRowOnly !== undefined
+            ? [...capturedB]
+            : [null, null, null, null];
 
       if (who === "A") {
         setCapturedA([...workingFrames]);
         setPhase("CAPTURE_A");
       } else {
-        setCapturedB([null, null, null, null]);
+        setCapturedB([...workingFrames]);
         setPhase("CAPTURE_B");
       }
 
-      const barMs = activeTrack.barDurationMs;
+      // Manual shutter mode: wait calmly for user to tap shutter button per pose
+      if (timerMode === "manual") {
+        setActiveRow(singleRowOnly ?? 0);
+        setCountdownDigit(null);
+        setManualCaptureWho(who);
+        setManualSingleRow(singleRowOnly ?? null);
+        return;
+      }
+
+      setManualCaptureWho(null);
+      setManualSingleRow(null);
+
+      const rowsToCapture: readonly (0 | 1 | 2 | 3)[] =
+        singleRowOnly !== undefined ? [singleRowOnly] : [0, 1, 2, 3];
+
+      const barMs = timerMode === "5s" ? 5000 : activeTrack.barDurationMs;
       const tickStep = Math.round((barMs * 0.72) / 3);
 
       const executeStep = (idx: number) => {
@@ -826,6 +974,9 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
         scheduleTimeout(() => {
           setCountdownDigit(1);
           boothAudio.playCountdownTick(1);
+          if (screenFlashRef.current) {
+            setRingLightActive(true);
+          }
         }, tickStep * 2);
 
         scheduleTimeout(() => {
@@ -847,6 +998,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
             setActionError(err instanceof Error ? err.message : "Gagal mengambil foto");
             setShowCameraFix(true);
           }
+          scheduleTimeout(() => setRingLightActive(false), 240);
         }, tickStep * 3);
 
         scheduleTimeout(() => {
@@ -856,7 +1008,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
           } else {
             const finalized = workingFrames.filter((f): f is CapturedHalfFrame => f !== null);
             if (finalized.length !== 4) {
-              setActionError("Ada frame yang gagal terambil (kamera gelap). Coba Fix Kamera lalu ulangi ya!");
+              setActionError("Ada frame yang gagal terambil (kamera gelap). Coba Bantuan Kamera lalu ulangi.");
               setShowCameraFix(true);
               setPhase(who === "A" ? "LANDING" : "PARTNER_B_INTRO");
               return;
@@ -864,8 +1016,8 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
 
             if (who === "A") {
               void persistPartnerAFrames(finalized, booth?.id);
-            } else if (booth) {
-              void completePartnerBOnServer(booth.id, finalized);
+            } else {
+              setPhase("PARTNER_B_REVIEW");
             }
           }
         }, barMs);
@@ -877,13 +1029,14 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
       activeTrack,
       booth,
       capturedA,
+      capturedB,
       clearScheduledWork,
-      completePartnerBOnServer,
       ensureCameraReady,
       persistPartnerAFrames,
       scheduleTimeout,
       snapCurrentSource,
       startBarProgress,
+      timerMode,
     ],
   );
 
@@ -927,8 +1080,8 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({
-          title: `${BRAND.wordmark} ★ — Your half is waiting`,
-          text: "Aku sudah ambil 4 pose photobooth LDR kita (link aktif 24 jam). Lengkapi sisi kananmu yuk!",
+          title: `${BRAND.appName} — Setengah bingkai menunggumu`,
+          text: "Aku baru saja mengambil 4 pose photobooth kita (tautan aktif 24 jam). Lengkapi sisi kananmu ya.",
           url: shareUrl,
         });
         setCopiedLink(true);
@@ -942,62 +1095,70 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopiedLink(true);
-      scheduleTimeout(() => setCopiedLink(false), 2200);
+      scheduleTimeout(() => setCopiedLink(false), 2400);
     } catch {
-      setActionError("Copy gagal — salin manual URL di bawah ini.");
+      setActionError("Salin tautan secara manual dari kotak di bawah.");
     }
   };
 
-  const getFinalFrameUrls = (): { leftUrls: string[]; rightUrls: string[] } | null => {
-    if (booth?.partnerAFrames?.length === 4 && booth?.partnerBFrames?.length === 4) {
-      return {
-        leftUrls: booth.partnerAFrames.map((f) => f.url),
-        rightUrls: booth.partnerBFrames.map((f) => f.url),
-      };
-    }
-    const localLeft = capturedA.map((f) => f?.dataUrl).filter((u): u is string => Boolean(u));
-    const localRight = capturedB.map((f) => f?.dataUrl).filter((u): u is string => Boolean(u));
-    if (localLeft.length === 4 && localRight.length === 4) {
-      return { leftUrls: localLeft, rightUrls: localRight };
-    }
-    return null;
+  const getFinalFrameUrls = () => {
+    const leftUrls =
+      booth?.partnerAFrames.length === 4
+        ? booth.partnerAFrames.map((f) => f.url)
+        : capturedA.map((f) => f?.dataUrl ?? "").filter(Boolean);
+    const rightUrls =
+      booth?.partnerBFrames?.length === 4
+        ? booth.partnerBFrames.map((f) => f.url)
+        : capturedB.map((f) => f?.dataUrl ?? "").filter(Boolean);
+    if (leftUrls.length !== 4 || rightUrls.length !== 4) return null;
+    return { leftUrls, rightUrls };
   };
 
-  const handleExportStrip = async (format: "classic" | "story") => {
+  const handleExportStrip = async (mode: "classic" | "story", preferShare = false) => {
     const urls = getFinalFrameUrls();
     if (!urls) return;
 
-    setExportStatus(format === "classic" ? "Rendering 300 DPI PNG..." : "Rendering 9:16 Story PNG...");
+    setExportStatus(
+      mode === "story" ? "Menyiapkan Story Card (1080×1920)..." : "Menyiapkan Strip (PNG)...",
+    );
+
     try {
       const composeOpts = {
         leftUrls: urls.leftUrls,
         rightUrls: urls.rightUrls,
         stripTheme,
+        stampId,
+        coupleNames,
+        loveNote,
         cityA: resolvedGeo.cityA,
         pointA: resolvedGeo.pointA,
         cityB: resolvedGeo.cityB,
         pointB: resolvedGeo.pointB,
-        distanceKm:
-          resolvedGeo.distanceKm ??
-          calculateHaversineKm(resolvedGeo.pointA, resolvedGeo.pointB),
+        distanceKm: resolvedGeo.distanceKm,
         createdAt: booth?.completedAt ?? booth?.createdAt,
       };
       const canvas =
-        format === "classic"
-          ? await renderClassicStripCanvas(composeOpts)
-          : await renderInstagramStoryCanvas(composeOpts);
+        mode === "story"
+          ? await renderInstagramStoryCanvas(composeOpts)
+          : await renderClassicStripCanvas(composeOpts);
 
-      const filename =
-        format === "classic"
-          ? `seeyou-babe-strip-${booth?.id ?? "couple"}.png`
-          : `seeyou-babe-story-card-${booth?.id ?? "couple"}.png`;
-
-      const outcome = await exportCanvasAsPng(canvas, filename);
-      setExportStatus(outcome === "shared" ? "Opened Share Sheet ✓" : "Saved PNG ✓");
-      scheduleTimeout(() => setExportStatus(null), 2400);
-    } catch {
-      setExportStatus("Export failed — please retry");
-      scheduleTimeout(() => setExportStatus(null), 2600);
+      const delivery = await exportCanvasAsPng(
+        canvas,
+        mode === "story"
+          ? `seeyou-babe-story-${booth?.id ?? "card"}.png`
+          : `seeyou-babe-strip-${booth?.id ?? "2x4"}.png`,
+        preferShare,
+      );
+      setExportStatus(
+        delivery === "shared"
+          ? "Berhasil dibagikan."
+          : mode === "story"
+            ? "Story Card PNG tersimpan."
+            : "Strip 2×4 PNG tersimpan.",
+      );
+      scheduleTimeout(() => setExportStatus(null), 3200);
+    } catch (err) {
+      setExportStatus(err instanceof Error ? err.message : "Gagal mengekspor gambar");
     }
   };
 
@@ -1007,12 +1168,9 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
     try {
       const res = await fetch(`/api/booths/${encodeURIComponent(booth.id)}`, {
         method: "DELETE",
-        headers: { "x-owner-secret": ownerSecret },
+        headers: { "x-booth-owner-secret": ownerSecret },
       });
-      if (!res.ok) {
-        const data = await safeParseApiJson<{ error?: string }>(res);
-        throw new Error(data.error ?? "Failed to delete booth");
-      }
+      if (!res.ok) throw new Error("Gagal menghapus sesi");
       try {
         window.sessionStorage.removeItem(`${OWNER_SECRET_PREFIX}${booth.id}`);
       } catch {
@@ -1020,7 +1178,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
       }
       resetToFreshLanding();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Could not delete booth");
+      setActionError(err instanceof Error ? err.message : "Tidak dapat menghapus sesi");
     } finally {
       setDeletingBooth(false);
     }
@@ -1032,6 +1190,8 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
     setOwnerSecret(null);
     setCapturedA([null, null, null, null]);
     setCapturedB([null, null, null, null]);
+    setManualCaptureWho(null);
+    setManualSingleRow(null);
     setActionError(null);
     setBoothError(null);
     setPhase("LANDING");
@@ -1051,6 +1211,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
     if (
       phase === "PARTNER_B_INTRO" ||
       phase === "CAPTURE_B" ||
+      phase === "PARTNER_B_REVIEW" ||
       phase === "PRINTING" ||
       phase === "FINAL_RESULT"
     ) {
@@ -1079,7 +1240,9 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
   const activeCue = activeTrack.cues[activeRow];
   const finalUrls = phase === "FINAL_RESULT" ? getFinalFrameUrls() : null;
   const activePartnerWho: "A" | "B" =
-    phase === "PARTNER_B_INTRO" || phase === "CAPTURE_B" ? "B" : "A";
+    phase === "PARTNER_B_INTRO" || phase === "CAPTURE_B" || phase === "PARTNER_B_REVIEW"
+      ? "B"
+      : "A";
 
   const whatsappShareHref = useMemo(() => {
     if (!shareUrl) return "";
@@ -1087,40 +1250,48 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
     return `https://wa.me/?text=${encodeURIComponent(msg)}`;
   }, [shareUrl, resolvedGeo.cityA]);
 
+  const renderCameraOptionsRow = () => (
+    <div className="camera-options-strip" aria-label="Pengaturan timer dan cahaya layar">
+      <div className="story-segmented" role="group" aria-label="Timer jepret">
+        {(
+          [
+            { id: "3s", label: "3 dtk" },
+            { id: "5s", label: "5 dtk" },
+            { id: "manual", label: "Manual" },
+          ] as const
+        ).map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            className={`seg-btn ${timerMode === m.id ? "is-active" : ""}`}
+            onClick={() => setTimerMode(m.id)}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        className={`subtle-chip ${screenFlashOn ? "is-active" : ""}`}
+        onClick={() => setScreenFlashOn((v) => !v)}
+        aria-pressed={screenFlashOn}
+      >
+        Cahaya Layar {screenFlashOn ? "Aktif" : "Mati"}
+      </button>
+    </div>
+  );
+
   return (
     <main className="studio-page">
-      {/* Persistent Master Camera Decoder — never unmounts across pose rows or phases */}
-      <video
-        ref={liveVideoRef}
-        autoPlay
-        playsInline
-        muted
-        onLoadedMetadata={() => {
-          const v = liveVideoRef.current;
-          if (v) {
-            void v.play().catch(() => undefined);
-            if (v.videoWidth > 0) {
-              setCameraReady(true);
-              setCameraHealth("live");
-            }
-          }
-        }}
-        onPlaying={() => {
-          const v = liveVideoRef.current;
-          if (v && v.videoWidth > 0) {
-            setCameraReady(true);
-            setCameraHealth("live");
-          }
-        }}
-        className="master-hidden-video"
-        aria-hidden="true"
-      />
+      {/* Soft Warm Ring-Light Screen Flash Overlay for Dim Rooms */}
+      {ringLightActive && <div className="screen-flash-ring" aria-hidden="true" />}
 
-      {/* Minimal Translucent Studio Top Navigation */}
-      <header className="glass-topbar">
-        <div className="glass-topbar-inner">
+      {/* Warm Editorial Studio Topbar */}
+      <header className="journal-topbar">
+        <div className="journal-topbar-inner">
           <Link href="/" className="brand-wordmark" aria-label="Kembali ke beranda seeyou babe">
-            <span className="brand-dot" aria-hidden="true" />
+            <span className="brand-pine-dot" aria-hidden="true" />
             <span>{BRAND.wordmark}</span>
           </Link>
 
@@ -1162,11 +1333,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
       {actionError && (
         <div className="calm-banner is-error" role="alert">
           <span>{actionError}</span>
-          <button
-            type="button"
-            className="cam-mini-btn"
-            onClick={() => setActionError(null)}
-          >
+          <button type="button" className="cam-mini-btn" onClick={() => setActionError(null)}>
             Tutup
           </button>
         </div>
@@ -1190,12 +1357,11 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               {boothError ??
                 "Tautan undangan berlaku 24 jam dan hasil foto terhapus otomatis setelah 7 hari."}
             </p>
-            <button
-              type="button"
-              className="pill-btn pill-btn-primary"
-              onClick={resetToFreshLanding}
-            >
-              Buat Sesi Baru
+            <button type="button" className="journal-cta-btn" onClick={resetToFreshLanding}>
+              <span>Buat Sesi Baru</span>
+              <span className="cta-arrow" aria-hidden="true">
+                →
+              </span>
             </button>
           </div>
         </div>
@@ -1204,12 +1370,14 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
       {/* SCREEN 1: PARTNER A STUDIO SETUP */}
       {phase === "LANDING" && (
         <section className="studio-layout animate-screen-enter" aria-label="Studio sesi Partner A">
-          {/* Primary Visual Stage (Top on Mobile, Left on Desktop) */}
           <div className="studio-stage-col">
             <Photostrip
               leftFrames={[null, null, null, null]}
               rightFrames={[null, null, null, null]}
               stripTheme={stripTheme}
+              stampId={stampId}
+              coupleNames={coupleNames}
+              loveNote={loveNote}
               filterId={filterId}
               activeCell={activeCell}
               cameraStream={cameraStream}
@@ -1222,6 +1390,9 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               flashingRow={null}
               stepBadgeRow={null}
               showTheirHalfLabel
+              cityA={locA.city}
+              onCameraLiveReady={handleCameraLiveReady}
+              onRequestCameraTap={() => void ensureCameraReady({ forceReset: true })}
             />
 
             <CameraFilterBar
@@ -1249,29 +1420,33 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
             />
           </div>
 
-          {/* Calm Controls Column */}
           <div className="studio-controls-col">
             <div className="studio-header-block">
-              <span className="section-eyebrow">Langkah 01 · Bagian Kiri</span>
+              <span className="section-eyebrow">Langkah 01 · Sisi Kiri</span>
               <h1 className="studio-serif-title">
-                Ambil empat pose <em>dari kotamu.</em>
+                Ambil empat pose <em className="accent-terracotta">dari kotamu.</em>
               </h1>
               <p className="studio-subcopy">
-                Atur lokasi dan filter film terlebih dahulu. Setelah selesai, kirim satu tautan kepada pasanganmu untuk melengkapi sisi kanan.
+                Pilih lokasi dan filter film terlebih dahulu. Setelah selesai, kirim satu tautan aktif 24 jam kepada pasanganmu.
               </p>
             </div>
 
             <LocationPicker label="Kotamu saat ini" value={locA} onChange={setLocA} />
 
+            {renderCameraOptionsRow()}
+
             <div className="studio-cta-stack">
               <button
                 type="button"
-                className="pill-btn pill-btn-primary pill-btn-mobile-full"
+                className="journal-cta-btn is-full"
                 onClick={() => void runCaptureSequence("A")}
                 disabled={savingToServer}
                 data-testid="btn-start-a"
               >
-                {savingToServer ? "Menyimpan 4 pose..." : "Mulai Ambil 4 Pose"}
+                <span>{savingToServer ? "Menyimpan 4 pose..." : "Mulai Ambil 4 Pose"}</span>
+                <span className="cta-arrow" aria-hidden="true">
+                  →
+                </span>
               </button>
 
               <button
@@ -1280,35 +1455,89 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
                 onClick={() => setShowCustomize((v) => !v)}
                 aria-expanded={showCustomize}
               >
-                {showCustomize ? "Tutup pilihan lagu & kertas" : "Pilih lagu & jenis kertas"}
+                {showCustomize
+                  ? "Tutup bingkai, nama & lagu"
+                  : "Atur bingkai jurnal, nama & lagu"}
               </button>
             </div>
 
             {showCustomize && (
               <div className="calm-drawer animate-screen-enter">
-                <MusicSearchPicker
-                  selectedTrack={selectedRealTrack}
-                  onSelectTrack={setSelectedRealTrack}
-                  compact
-                />
+                <div className="couple-meta-fields">
+                  <div>
+                    <label htmlFor="couple-names-input" className="field-label">
+                      Nama kalian (opsional)
+                    </label>
+                    <input
+                      id="couple-names-input"
+                      type="text"
+                      maxLength={32}
+                      value={coupleNames}
+                      onChange={(e) => setCoupleNames(e.target.value)}
+                      placeholder="Mis. Raka & Nadia"
+                      className="calm-input"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="love-note-input" className="field-label">
+                      Catatan singkat (opsional)
+                    </label>
+                    <input
+                      id="love-note-input"
+                      type="text"
+                      maxLength={48}
+                      value={loveNote}
+                      onChange={(e) => setLoveNote(e.target.value)}
+                      placeholder="Mis. Sampai jumpa bulan depan"
+                      className="calm-input"
+                    />
+                  </div>
+                </div>
 
                 <div className="paper-theme-picker">
-                  <span className="field-label">Jenis kertas strip</span>
-                  <div className="story-segmented" role="radiogroup" aria-label="Pilih kertas strip">
-                    {Object.values(STRIP_THEMES).map((st) => (
+                  <span className="field-label">Bingkai jurnal strip</span>
+                  <div className="filter-chip-scroller" role="radiogroup" aria-label="Pilih bingkai strip">
+                    {VISIBLE_STRIP_THEMES.map((st) => (
                       <button
                         key={st.id}
                         type="button"
                         role="radio"
                         aria-checked={stripTheme === st.id}
-                        className={`seg-btn ${stripTheme === st.id ? "is-active" : ""}`}
+                        className={`filter-chip-btn ${stripTheme === st.id ? "is-selected" : ""}`}
                         onClick={() => setStripTheme(st.id)}
                       >
-                        {st.label}
+                        <span
+                          className="filter-chip-swatch"
+                          style={{ background: st.swatch }}
+                          aria-hidden="true"
+                        />
+                        <span className="filter-chip-label">{st.shortLabel}</span>
                       </button>
                     ))}
                   </div>
                 </div>
+
+                <div className="paper-theme-picker">
+                  <span className="field-label">Stempel kertas</span>
+                  <div className="quick-city-row">
+                    {STRIP_STAMPS.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className={`subtle-chip ${stampId === s.id ? "is-active" : ""}`}
+                        onClick={() => setStampId(s.id)}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <MusicSearchPicker
+                  selectedTrack={selectedRealTrack}
+                  onSelectTrack={setSelectedRealTrack}
+                  compact
+                />
               </div>
             )}
 
@@ -1325,6 +1554,9 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               leftFrames={leftDisplayFrames}
               rightFrames={[null, null, null, null]}
               stripTheme={stripTheme}
+              stampId={stampId}
+              coupleNames={coupleNames}
+              loveNote={loveNote}
               filterId={filterId}
               activeCell={activeCell}
               cameraStream={cameraStream}
@@ -1337,6 +1569,8 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               flashingRow={flashingRow}
               stepBadgeRow={activeRow}
               showHeartGuide={activeRow === 0}
+              onCameraLiveReady={handleCameraLiveReady}
+              onRequestCameraTap={() => void ensureCameraReady({ forceReset: true })}
             />
           </div>
 
@@ -1345,22 +1579,35 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               <span className="section-eyebrow">
                 {savingToServer ? "Menyimpan..." : `Pose ${activeRow + 1} dari 4`}
               </span>
-              <h1 className="studio-serif-title">
-                {activeCue.lyricLines.join(" ").toLowerCase()}
-              </h1>
+              <h1 className="studio-serif-title">{activeCue.lyricLines.join(" ").toLowerCase()}</h1>
               <p className="studio-subcopy">{activeCue.poseHint}</p>
-              <div className="lyric-progress-track">
-                <div
-                  className="lyric-progress-fill"
-                  style={{ transform: `scaleX(${lyricProgress})` }}
-                />
-              </div>
+
+              {timerMode === "manual" ? (
+                <button
+                  type="button"
+                  className="journal-cta-btn is-full"
+                  onClick={handleManualSnap}
+                  data-testid="btn-manual-shutter"
+                >
+                  <span>Ambil Pose #{activeRow + 1}</span>
+                  <span className="cta-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </button>
+              ) : (
+                <div className="lyric-progress-track">
+                  <div
+                    className="lyric-progress-fill"
+                    style={{ transform: `scaleX(${lyricProgress})` }}
+                  />
+                </div>
+              )}
             </div>
           </div>
         </section>
       )}
 
-      {/* SCREEN 3: SHARE READY (AUTHENTIC CALM iOS AIRDROP CARD) */}
+      {/* SCREEN 3: SHARE READY (WARM JOURNAL INVITE CARD + LIVE 24H COUNTDOWN) */}
       {phase === "SHARE_READY" && booth && (
         <section className="studio-layout animate-screen-enter" aria-label="Bagikan tautan undangan">
           <div className="studio-stage-col">
@@ -1368,6 +1615,9 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               leftFrames={leftDisplayFrames}
               rightFrames={[null, null, null, null]}
               stripTheme={stripTheme}
+              stampId={stampId}
+              coupleNames={coupleNames}
+              loveNote={loveNote}
               filterId={filterId}
               activeCell={null}
               cameraStream={null}
@@ -1378,6 +1628,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               flashingRow={null}
               stepBadgeRow={null}
               showTheirHalfLabel
+              cityA={resolvedGeo.cityA}
               onRetakeSingleLeft={(row) => void runCaptureSequence("A", row)}
             />
             <p className="field-hint" style={{ textAlign: "center" }}>
@@ -1387,9 +1638,12 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
 
           <div className="studio-controls-col">
             <div className="ios-share-sheet">
-              <div className="ios-airdrop-kicker">AirDrop · Tautan Aktif 24 Jam</div>
+              <div className="share-ttl-row">
+                <span className="ios-airdrop-kicker">Undangan 24 Jam</span>
+                {ttlLabel && <span className="live-ttl-chip">{ttlLabel}</span>}
+              </div>
               <h1 className="studio-serif-title">
-                Bagianmu <em>sudah siap.</em>
+                Bagianmu <em className="accent-terracotta">sudah siap.</em>
               </h1>
               <p className="studio-subcopy">{BRAND.shareDescription}</p>
 
@@ -1400,11 +1654,14 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               <div className="studio-cta-stack">
                 <button
                   type="button"
-                  className="pill-btn pill-btn-primary pill-btn-mobile-full"
+                  className="journal-cta-btn is-full"
                   onClick={() => void handleSendLink()}
                   data-testid="btn-send-link"
                 >
-                  {copiedLink ? "Tautan Tersalin" : "Salin Tautan Undangan"}
+                  <span>{copiedLink ? "Tautan Tersalin" : "Salin Tautan Undangan"}</span>
+                  <span className="cta-arrow" aria-hidden="true">
+                    →
+                  </span>
                 </button>
 
                 {whatsappShareHref && (
@@ -1453,7 +1710,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
         </section>
       )}
 
-      {/* SCREEN 4A: PARTNER B INTRO (LIVE RIGHT-SIDE PREVIEW + FILTERS + CAMERA FIX) */}
+      {/* SCREEN 4A: PARTNER B INTRO (BULLETPROOF VISIBLE HARDWARE <VIDEO> + LIVE COUNTDOWN + FILTERS) */}
       {phase === "PARTNER_B_INTRO" && booth && (
         <section className="studio-layout animate-screen-enter" aria-label="Sesi Partner B">
           <div className="studio-stage-col">
@@ -1461,6 +1718,9 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               leftFrames={leftDisplayFrames}
               rightFrames={[null, null, null, null]}
               stripTheme={stripTheme}
+              stampId={stampId}
+              coupleNames={coupleNames}
+              loveNote={loveNote}
               filterId={filterId}
               activeCell={activeCell}
               cameraStream={cameraStream}
@@ -1473,6 +1733,10 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               flashingRow={null}
               stepBadgeRow={null}
               showHeartGuide
+              cityA={resolvedGeo.cityA}
+              cityB={locB.city}
+              onCameraLiveReady={handleCameraLiveReady}
+              onRequestCameraTap={() => void ensureCameraReady({ forceReset: true })}
             />
 
             <CameraFilterBar
@@ -1502,9 +1766,14 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
 
           <div className="studio-controls-col">
             <div className="studio-header-block">
-              <span className="section-eyebrow">Undangan dari {resolvedGeo.cityA}</span>
+              <div className="share-ttl-row">
+                <span className="section-eyebrow" style={{ marginBottom: 0 }}>
+                  Undangan dari {resolvedGeo.cityA}
+                </span>
+                {ttlLabel && <span className="live-ttl-chip">{ttlLabel}</span>}
+              </div>
               <h1 className="studio-serif-title">
-                Setengah bingkai <em>menunggumu.</em>
+                Setengah bingkai <em className="accent-sage">menunggumu.</em>
               </h1>
               <p className="studio-subcopy">{BRAND.partnerBDescription}</p>
             </div>
@@ -1523,14 +1792,19 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               </div>
             )}
 
+            {renderCameraOptionsRow()}
+
             <button
               type="button"
-              className="pill-btn pill-btn-primary pill-btn-mobile-full"
+              className="journal-cta-btn is-full"
               onClick={() => void runCaptureSequence("B")}
               disabled={savingToServer}
               data-testid="btn-start-b"
             >
-              {savingToServer ? "Menyelesaikan strip..." : "Lengkapi 4 Pose Kanan"}
+              <span>{savingToServer ? "Menyiapkan..." : "Lengkapi 4 Pose Kanan"}</span>
+              <span className="cta-arrow" aria-hidden="true">
+                →
+              </span>
             </button>
           </div>
         </section>
@@ -1544,6 +1818,9 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               leftFrames={leftDisplayFrames}
               rightFrames={rightDisplayFrames}
               stripTheme={stripTheme}
+              stampId={stampId}
+              coupleNames={coupleNames}
+              loveNote={loveNote}
               filterId={filterId}
               activeCell={activeCell}
               cameraStream={cameraStream}
@@ -1556,23 +1833,114 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               flashingRow={flashingRow}
               stepBadgeRow={null}
               showHeartGuide={activeRow === 0}
+              onCameraLiveReady={handleCameraLiveReady}
+              onRequestCameraTap={() => void ensureCameraReady({ forceReset: true })}
             />
           </div>
 
           <div className="studio-controls-col">
             <div className="calm-panel">
               <span className="section-eyebrow">
-                {savingToServer ? "Mencetak hasil..." : `Pose ${activeRow + 1} dari 4 · Sisi Kanan`}
+                {savingToServer ? "Memproses..." : `Pose ${activeRow + 1} dari 4 · Sisi Kanan`}
               </span>
-              <h1 className="studio-serif-title">
-                {activeCue.lyricLines.join(" ").toLowerCase()}
-              </h1>
+              <h1 className="studio-serif-title">{activeCue.lyricLines.join(" ").toLowerCase()}</h1>
               <p className="studio-subcopy">{activeCue.poseHint}</p>
-              <div className="lyric-progress-track">
-                <div
-                  className="lyric-progress-fill"
-                  style={{ transform: `scaleX(${lyricProgress})` }}
-                />
+
+              {timerMode === "manual" ? (
+                <button
+                  type="button"
+                  className="journal-cta-btn is-full"
+                  onClick={handleManualSnap}
+                  data-testid="btn-manual-shutter"
+                >
+                  <span>Ambil Pose Kanan #{activeRow + 1}</span>
+                  <span className="cta-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </button>
+              ) : (
+                <div className="lyric-progress-track">
+                  <div
+                    className="lyric-progress-fill"
+                    style={{ transform: `scaleX(${lyricProgress})` }}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* SCREEN 4C: PARTNER B REVIEW & SINGLE-POSE RETAKE BEFORE FINAL PRINT */}
+      {phase === "PARTNER_B_REVIEW" && booth && (
+        <section className="studio-layout animate-screen-enter" aria-label="Tinjau hasil sisi kanan">
+          <div className="studio-stage-col">
+            <Photostrip
+              leftFrames={leftDisplayFrames}
+              rightFrames={rightDisplayFrames}
+              stripTheme={stripTheme}
+              stampId={stampId}
+              coupleNames={coupleNames}
+              loveNote={loveNote}
+              filterId={filterId}
+              activeCell={null}
+              cameraStream={null}
+              useVirtualStudio={false}
+              liveVideoRef={liveVideoRef}
+              virtualCanvasRef={virtualCanvasRef}
+              countdownDigit={null}
+              flashingRow={null}
+              stepBadgeRow={null}
+              showFooter
+              cityA={resolvedGeo.cityA}
+              cityB={resolvedGeo.cityB}
+              distanceKm={resolvedGeo.distanceKm}
+              onRetakeSingleRight={(row) => void runCaptureSequence("B", row)}
+            />
+            <p className="field-hint" style={{ textAlign: "center" }}>
+              Ketuk salah satu foto sisi kanan di atas jika ingin mengulang pose tertentu.
+            </p>
+          </div>
+
+          <div className="studio-controls-col">
+            <div className="calm-panel">
+              <span className="section-eyebrow">Pratinjau Pasangan</span>
+              <h1 className="studio-serif-title">
+                Sudah pas <em className="accent-sage">semuanya?</em>
+              </h1>
+              <p className="studio-subcopy">
+                Periksa kembali keempat pose kalian sebelum dicetak. Kamu masih bisa mengulang satu pose tertentu atau langsung menyelesaikan strip &amp; video peta.
+              </p>
+
+              <div className="studio-cta-stack">
+                <button
+                  type="button"
+                  className="journal-cta-btn is-full"
+                  disabled={savingToServer}
+                  onClick={() => {
+                    const finalized = capturedB.filter(
+                      (f): f is CapturedHalfFrame => f !== null,
+                    );
+                    if (finalized.length === 4) {
+                      void completePartnerBOnServer(booth.id, finalized);
+                    }
+                  }}
+                  data-testid="btn-confirm-partner-b"
+                >
+                  <span>{savingToServer ? "Mencetak strip..." : "Selesaikan & Cetak Strip"}</span>
+                  <span className="cta-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="pill-btn pill-btn-ghost pill-btn-mobile-full"
+                  disabled={savingToServer}
+                  onClick={() => void runCaptureSequence("B")}
+                >
+                  Ulang semua 4 pose kanan
+                </button>
               </div>
             </div>
           </div>
@@ -1593,7 +1961,7 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
         />
       )}
 
-      {/* SCREEN 6: FINAL REVEAL — REAL MAP VIDEO & 2x4 STRIP */}
+      {/* SCREEN 6: FINAL REVEAL — REAL MAP VIDEO, THEMATIC STRIP & WEB SHARE */}
       {phase === "FINAL_RESULT" && (
         <section className="studio-layout is-final-layout animate-screen-enter" aria-label="Hasil photobooth">
           <div className="studio-stage-col">
@@ -1626,6 +1994,9 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
                   leftUrls={finalUrls.leftUrls}
                   rightUrls={finalUrls.rightUrls}
                   stripTheme={stripTheme}
+                  stampId={stampId}
+                  coupleNames={coupleNames}
+                  loveNote={loveNote}
                   track={activeTrack}
                   initialRealTrack={selectedRealTrack}
                   cityA={resolvedGeo.cityA}
@@ -1643,6 +2014,9 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
                 leftFrames={leftDisplayFrames}
                 rightFrames={rightDisplayFrames}
                 stripTheme={stripTheme}
+                stampId={stampId}
+                coupleNames={coupleNames}
+                loveNote={loveNote}
                 filterId={filterId}
                 activeCell={null}
                 cameraStream={null}
@@ -1676,22 +2050,65 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               </div>
 
               <h1 className="studio-serif-title">
-                Dua kota, <em>satu bingkai.</em>
+                Dua kota, <em className="accent-terracotta">satu cerita.</em>
               </h1>
 
+              {/* Quick couple names & love note customization right on Final Recap! */}
+              <div className="couple-meta-fields">
+                <input
+                  type="text"
+                  maxLength={32}
+                  value={coupleNames}
+                  onChange={(e) => setCoupleNames(e.target.value)}
+                  placeholder="Nama kalian (opsional, mis. Raka & Nadia)"
+                  className="calm-input"
+                  aria-label="Nama pasangan di strip"
+                />
+                <input
+                  type="text"
+                  maxLength={48}
+                  value={loveNote}
+                  onChange={(e) => setLoveNote(e.target.value)}
+                  placeholder="Catatan singkat di kertas (opsional)"
+                  className="calm-input"
+                  aria-label="Catatan singkat di strip"
+                />
+              </div>
+
               <div className="paper-theme-picker">
-                <span className="field-label">Warna kertas</span>
-                <div className="story-segmented" role="radiogroup" aria-label="Pilih warna kertas">
-                  {Object.values(STRIP_THEMES).map((st) => (
+                <span className="field-label">Bingkai jurnal</span>
+                <div className="filter-chip-scroller" role="radiogroup" aria-label="Pilih bingkai strip">
+                  {VISIBLE_STRIP_THEMES.map((st) => (
                     <button
                       key={st.id}
                       type="button"
                       role="radio"
                       aria-checked={stripTheme === st.id}
-                      className={`seg-btn ${stripTheme === st.id ? "is-active" : ""}`}
+                      className={`filter-chip-btn ${stripTheme === st.id ? "is-selected" : ""}`}
                       onClick={() => setStripTheme(st.id)}
                     >
-                      {st.label}
+                      <span
+                        className="filter-chip-swatch"
+                        style={{ background: st.swatch }}
+                        aria-hidden="true"
+                      />
+                      <span className="filter-chip-label">{st.shortLabel}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="paper-theme-picker">
+                <span className="field-label">Stempel</span>
+                <div className="quick-city-row">
+                  {STRIP_STAMPS.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={`subtle-chip ${stampId === s.id ? "is-active" : ""}`}
+                      onClick={() => setStampId(s.id)}
+                    >
+                      {s.label}
                     </button>
                   ))}
                 </div>
@@ -1700,36 +2117,48 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
               <div className="studio-cta-stack">
                 <button
                   type="button"
-                  className="pill-btn pill-btn-primary pill-btn-mobile-full"
-                  onClick={() => void handleExportStrip("classic")}
+                  className="journal-cta-btn is-full"
+                  onClick={() => void handleExportStrip("classic", false)}
                   data-testid="btn-save-strip"
                 >
-                  Simpan Strip (PNG)
+                  <span>Simpan Strip (PNG)</span>
+                  <span className="cta-arrow" aria-hidden="true">
+                    →
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   className="pill-btn pill-btn-secondary pill-btn-mobile-full"
-                  onClick={() => void handleExportStrip("story")}
+                  onClick={() => void handleExportStrip("story", false)}
                   data-testid="btn-save-story"
                 >
                   Simpan Story Card (PNG)
                 </button>
 
+                <button
+                  type="button"
+                  className="pill-btn pill-btn-ghost pill-btn-mobile-full"
+                  onClick={() => void handleExportStrip("story", true)}
+                >
+                  Bagikan Story Card ke IG / WA
+                </button>
+
                 {booth && (
                   <button
                     type="button"
-                    className="pill-btn pill-btn-ghost pill-btn-mobile-full"
+                    className="text-link-btn"
+                    style={{ alignSelf: "center" }}
                     onClick={() => void handleSendLink()}
                   >
-                    {copiedLink ? "Tautan Tersalin" : "Salin Tautan Hasil"}
+                    {copiedLink ? "Tautan hasil tersalin" : "Salin tautan hasil"}
                   </button>
                 )}
 
                 <button
                   type="button"
                   className="text-link-btn"
-                  style={{ alignSelf: "center", marginTop: "0.25rem" }}
+                  style={{ alignSelf: "center" }}
                   onClick={resetToFreshLanding}
                   data-testid="btn-close"
                 >
@@ -1772,4 +2201,3 @@ export function PhotoboothApp({ initialBoothId }: PhotoboothAppProps) {
     </main>
   );
 }
-

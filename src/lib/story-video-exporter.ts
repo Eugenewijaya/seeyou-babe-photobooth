@@ -1,4 +1,4 @@
-import { BRAND, STRIP_THEMES, type StripPaperTheme } from "@/config/brand";
+import { BRAND, STRIP_THEMES, type StripPaperTheme, type StripStampId } from "@/config/brand";
 import type { TrackManifest } from "@/config/tracks";
 import { boothAudio } from "@/lib/audio-engine";
 import { type CityLiveContext, drawEditorialFlightMap } from "@/lib/flight-map-renderer";
@@ -28,6 +28,9 @@ export interface AnimatedStoryOptions {
   leftUrls: readonly string[];
   rightUrls: readonly string[];
   stripTheme: StripPaperTheme;
+  stampId?: StripStampId;
+  coupleNames?: string;
+  loveNote?: string;
   track: TrackManifest;
   format: StoryVideoFormat;
   vehicle?: TravelVehicle;
@@ -53,6 +56,8 @@ export interface LoadedStoryAssets {
   vehicle: TravelVehicle;
   track: TrackManifest;
   realTrackLabel?: string;
+  coupleNames?: string;
+  loveNote?: string;
   format: StoryVideoFormat;
   stripTheme: StripPaperTheme;
   tileSet: LoadedTileSet | null;
@@ -155,6 +160,8 @@ export async function preloadStoryAssets(opts: AnimatedStoryOptions): Promise<Lo
     vehicle,
     track: opts.track,
     realTrackLabel,
+    coupleNames: opts.coupleNames?.trim() || undefined,
+    loveNote: opts.loveNote?.trim() || undefined,
     format: opts.format,
     stripTheme: opts.stripTheme,
     tileSet,
@@ -177,27 +184,38 @@ function drawCollageStripOnCanvas(
   alpha = 1,
 ): number {
   const theme = STRIP_THEMES[assets.stripTheme] ?? STRIP_THEMES["rosy-paper"];
-  const padX = Math.round(stripW * 0.045);
+  const padX = Math.round(stripW * (assets.stripTheme === "film-35mm" ? 0.055 : 0.045));
   const padTop = padX;
-  const rowGap = Math.round(stripW * 0.026);
+  const rowGap = Math.round(stripW * 0.025);
   const halfW = (stripW - padX * 2) / 2;
   const rowH = Math.round(halfW * 0.92);
-  const footerH = Math.round(stripW * 0.13);
+  const footerH = Math.round(stripW * (assets.coupleNames || assets.loveNote ? 0.17 : 0.13));
   const stripH = padTop + rowH * 4 + rowGap * 3 + footerH;
 
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.shadowColor = "rgba(15, 23, 42, 0.14)";
+  ctx.shadowColor = "rgba(29, 60, 52, 0.16)";
   ctx.shadowBlur = 36;
   ctx.shadowOffsetY = 14;
   ctx.fillStyle = theme.paperBg;
   ctx.beginPath();
-  ctx.roundRect(x, y, stripW, stripH, 8);
+  ctx.roundRect(x, y, stripW, stripH, 10);
   ctx.fill();
   ctx.shadowColor = "transparent";
-  ctx.strokeStyle = "rgba(15, 23, 42, 0.07)";
+  ctx.strokeStyle = "rgba(26, 25, 24, 0.08)";
   ctx.lineWidth = 1;
   ctx.stroke();
+
+  if (assets.stripTheme === "boarding-pass") {
+    ctx.fillStyle = "#1D3C34";
+    ctx.fillRect(x, y, stripW, 8);
+  } else if (assets.stripTheme === "film-35mm") {
+    ctx.fillStyle = "#FAF6F0";
+    for (let sy = y + 22; sy < y + stripH - footerH; sy += 34) {
+      ctx.fillRect(x + 5, sy, 8, 12);
+      ctx.fillRect(x + stripW - 13, sy, 8, 12);
+    }
+  }
   ctx.restore();
 
   for (let row = 0; row < 4; row++) {
@@ -221,10 +239,15 @@ function drawCollageStripOnCanvas(
 
   ctx.save();
   ctx.globalAlpha = alpha;
-  const footY = y + stripH - footerH * 0.45;
   ctx.fillStyle = theme.footerColor;
-  ctx.font = `500 ${Math.max(11, Math.round(stripW * 0.028))}px "JetBrains Mono", ui-monospace, monospace`;
   ctx.textBaseline = "middle";
+  if (assets.coupleNames) {
+    ctx.font = `700 ${Math.max(16, Math.round(stripW * 0.048))}px "Caveat", cursive`;
+    ctx.textAlign = "left";
+    ctx.fillText(assets.coupleNames, x + padX, y + stripH - footerH * 0.65);
+  }
+  const footY = y + stripH - footerH * 0.3;
+  ctx.font = `500 ${Math.max(10, Math.round(stripW * 0.026))}px "JetBrains Mono", ui-monospace, monospace`;
   ctx.textAlign = "left";
   ctx.fillText(BRAND.wordmark, x + padX, footY);
   ctx.textAlign = "right";
@@ -234,11 +257,6 @@ function drawCollageStripOnCanvas(
   return stripH;
 }
 
-/**
- * Calm editorial animated story renderer:
- * Phase 1 (0.0s -> 5.4s): Real CartoDB Voyager animated map + couple photo pins + Apple Maps Bottom Sheet
- * Phase 2 (5.0s -> 10.0s): Smooth reveal of the 2x4 film strip + quiet caption
- */
 export function drawAnimatedStoryFrame(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -247,19 +265,22 @@ export function drawAnimatedStoryFrame(
   assets: LoadedStoryAssets,
 ): void {
   const cueIdx = Math.min(3, Math.floor((timeSec / STORY_VIDEO_DURATION_SEC) * 4));
-  const currentLyric = assets.track.storyMotionLines[cueIdx];
+  const captionText = assets.loveNote || assets.track.storyMotionLines[cueIdx].toLowerCase();
   const songLabel = assets.realTrackLabel ?? assets.track.title;
 
-  // Serene warm stone editorial canvas (#F6F5F2)
-  ctx.fillStyle = "#F6F5F2";
+  // Warm book-paper cream backdrop (#FAF6F0) matching our literary journal design system
+  ctx.fillStyle = "#FAF6F0";
   ctx.fillRect(0, 0, w, h);
 
-  // ================= PORTRAIT 9:16 (IG STORY) & 3:4 (FEED) =================
+  // Subtle forest pine top accent bar
+  ctx.fillStyle = "#1D3C34";
+  ctx.fillRect(0, 0, w, 6);
+
   const isFeed34 = assets.format === "3:4";
   const isLandscape = assets.format === "4:3";
 
   if (isLandscape) {
-    ctx.fillStyle = "#71717A";
+    ctx.fillStyle = "#6B655D";
     ctx.font = '500 14px "JetBrains Mono", monospace';
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -290,7 +311,7 @@ export function drawAnimatedStoryFrame(
     const stripEnter = easeOutQuint(clamp01((timeSec - 0.7) / 1.0));
     drawCollageStripOnCanvas(ctx, w - 418, 92 + (1 - stripEnter) * 48, 374, assets, 1.1, timeSec, stripEnter);
 
-    ctx.fillStyle = "#71717A";
+    ctx.fillStyle = "#6B655D";
     ctx.font = '500 13px "JetBrains Mono", monospace';
     ctx.textAlign = "left";
     ctx.fillText(`${BRAND.appName} · ${BRAND.creditHandle}`, 44, h - 34);
@@ -299,8 +320,8 @@ export function drawAnimatedStoryFrame(
 
   // Minimal editorial top header
   ctx.save();
-  ctx.fillStyle = "#71717A";
-  ctx.font = `500 ${isFeed34 ? 15 : 16}px "JetBrains Mono", monospace`;
+  ctx.fillStyle = "#6B655D";
+  ctx.font = `500 ${isFeed34 ? 14 : 15}px "JetBrains Mono", monospace`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(
@@ -310,7 +331,7 @@ export function drawAnimatedStoryFrame(
   );
   ctx.restore();
 
-  // ---- PHASE 1: REAL MAP JOURNEY (0.0s -> 5.6s) ----
+  // ---- PHASE 1: REAL ESRI MAP JOURNEY (0.0s -> 5.6s) ----
   const mapSceneFadeOut = timeSec > 5.0 ? 1 - easeOutQuint(clamp01((timeSec - 5.0) / 0.65)) : 1;
 
   if (mapSceneFadeOut > 0.01) {
@@ -318,27 +339,27 @@ export function drawAnimatedStoryFrame(
     ctx.globalAlpha = mapSceneFadeOut;
 
     const introEase = easeOutQuint(clamp01(timeSec / 0.85));
-    const headY = (isFeed34 ? 90 : 112) + (1 - introEase) * 14;
+    const headY = (isFeed34 ? 88 : 110) + (1 - introEase) * 14;
 
-    ctx.fillStyle = "#18181B";
-    ctx.font = `400 ${isFeed34 ? 48 : 50}px "Instrument Serif", Georgia, serif`;
+    ctx.fillStyle = "#1A1918";
+    ctx.font = `700 ${isFeed34 ? 44 : 46}px "Fraunces", Georgia, serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillText(`${assets.cityA} to ${assets.cityB}`, w / 2, headY);
+    ctx.fillText(assets.coupleNames || `${assets.cityA} to ${assets.cityB}`, w / 2, headY);
 
-    ctx.fillStyle = "#71717A";
-    ctx.font = '500 15px "JetBrains Mono", monospace';
+    ctx.fillStyle = "#E85D26";
+    ctx.font = '600 24px "Caveat", cursive';
     ctx.fillText(
-      `${formatDistanceKm(assets.distanceKm)}  ·  ${estimateTravelDuration(assets.distanceKm, assets.vehicle)}`,
+      `${assets.cityA} — ${assets.cityB} · ${formatDistanceKm(assets.distanceKm)} (${estimateTravelDuration(assets.distanceKm, assets.vehicle)})`,
       w / 2,
-      headY + 56,
+      headY + 54,
     );
 
     const mapEnter = easeOutQuint(clamp01((timeSec - 0.25) / 0.75));
     const travelProgress = clamp01((timeSec - 0.75) / 4.05);
     const mapX = isFeed34 ? 50 : 38;
     const mapW = w - mapX * 2;
-    const mapH = isFeed34 ? 730 : 790;
+    const mapH = isFeed34 ? 726 : 786;
     const mapY = (isFeed34 ? 196 : 220) + (1 - mapEnter) * 28;
 
     ctx.save();
@@ -363,37 +384,33 @@ export function drawAnimatedStoryFrame(
     });
     ctx.restore();
 
-    // Subtle editorial caption below map
-    ctx.fillStyle = "#52525B";
-    ctx.font = `italic 400 ${isFeed34 ? 26 : 28}px "Instrument Serif", Georgia, serif`;
+    ctx.fillStyle = "#1D3C34";
+    ctx.font = `600 ${isFeed34 ? 28 : 30}px "Caveat", cursive`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(currentLyric.toLowerCase(), w / 2, Math.min(h - 92, mapY + mapH + 54));
+    ctx.fillText(captionText, w / 2, Math.min(h - 90, mapY + mapH + 54));
 
     ctx.restore();
   }
 
-  // ---- PHASE 2: CALM EDITORIAL PHOTOSTRIP REVEAL (5.0s -> 10.0s) ----
+  // ---- PHASE 2: EDITORIAL JOURNAL STRIP REVEAL (5.0s -> 10.0s) ----
   if (timeSec >= 5.0) {
     const enter = easeOutQuint(clamp01((timeSec - 5.0) / 1.0));
     ctx.save();
     ctx.globalAlpha = enter;
 
     const pillW = Math.min(w - 96, 540);
-    const pillH = 48;
+    const pillH = 46;
     const pillX = (w - pillW) / 2;
     const pillY = (isFeed34 ? 80 : 96) + (1 - enter) * 14;
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+    ctx.fillStyle = "#1D3C34";
     ctx.beginPath();
-    ctx.roundRect(pillX, pillY, pillW, pillH, 24);
+    ctx.roundRect(pillX, pillY, pillW, pillH, 23);
     ctx.fill();
-    ctx.strokeStyle = "rgba(15, 23, 42, 0.08)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
 
-    ctx.fillStyle = "#18181B";
-    ctx.font = '600 16px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = "#FAF6F0";
+    ctx.font = '600 15px "Plus Jakarta Sans", -apple-system, sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(
@@ -402,23 +419,22 @@ export function drawAnimatedStoryFrame(
       pillY + pillH / 2,
     );
 
-    const stripW = isFeed34 ? 426 : 436;
+    const stripW = isFeed34 ? 426 : 434;
     const stripX = (w - stripW) / 2;
-    const stripY = (isFeed34 ? 150 : 172) + (1 - enter) * 68;
+    const stripY = (isFeed34 ? 148 : 170) + (1 - enter) * 68;
     const stripH = drawCollageStripOnCanvas(ctx, stripX, stripY, stripW, assets, 5.25, timeSec, enter);
 
-    ctx.fillStyle = "#52525B";
-    ctx.font = `italic 400 ${isFeed34 ? 26 : 28}px "Instrument Serif", Georgia, serif`;
+    ctx.fillStyle = "#E85D26";
+    ctx.font = `600 ${isFeed34 ? 28 : 30}px "Caveat", cursive`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(currentLyric.toLowerCase(), w / 2, Math.min(h - 86, stripY + stripH + 46));
+    ctx.fillText(captionText, w / 2, Math.min(h - 84, stripY + stripH + 44));
 
     ctx.restore();
   }
 
-  // Quiet bottom signature
   ctx.save();
-  ctx.fillStyle = "#A1A1AA";
+  ctx.fillStyle = "#8C8479";
   ctx.font = '500 13px "JetBrains Mono", monospace';
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -447,7 +463,8 @@ export async function exportAnimatedStoryVideo(
   opts: AnimatedStoryOptions,
   filenamePrefix: string,
   onProgress?: (pct: number) => void,
-): Promise<{ filename: string; extension: "mp4" | "webm" }> {
+  preferNativeShare = false,
+): Promise<{ filename: string; extension: "mp4" | "webm"; delivery: "shared" | "downloaded" }> {
   const assets = await preloadStoryAssets(opts);
   const spec = VIDEO_FORMAT_SPECS[opts.format];
 
@@ -521,6 +538,27 @@ export async function exportAnimatedStoryVideo(
 
   const ratioTag = opts.format.replace(":", "x");
   const filename = `${filenamePrefix}-${ratioTag}.${extension}`;
+
+  if (
+    preferNativeShare &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.share === "function" &&
+    typeof File !== "undefined"
+  ) {
+    try {
+      const file = new File([blob], filename, { type: blob.type || `video/${extension}` });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: BRAND.appName,
+        });
+        return { filename, extension, delivery: "shared" };
+      }
+    } catch {
+      // Fallback to direct download
+    }
+  }
+
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -530,5 +568,5 @@ export async function exportAnimatedStoryVideo(
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 6000);
 
-  return { filename, extension };
+  return { filename, extension, delivery: "downloaded" };
 }

@@ -179,7 +179,17 @@ export const FrameInputSchema = z.object({
 
 export const CreateBoothSchema = z.object({
   trackId: z.string().refine((id) => VALID_TRACK_IDS.has(id), "Unsupported trackId"),
-  stripTheme: z.enum(["rosy-paper", "classic-white", "charcoal-film"]).default("rosy-paper"),
+  stripTheme: z
+    .enum([
+      "rosy-paper",
+      "classic-white",
+      "charcoal-film",
+      "boarding-pass",
+      "film-35mm",
+      "picnic-check",
+      "sage-journal",
+    ])
+    .default("rosy-paper"),
   cityA: CityNameSchema,
   latA: LatSchema,
   lngA: LngSchema,
